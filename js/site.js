@@ -46,26 +46,31 @@ function now() {
 /* ---------- walk in through the door ---------- */
 const HOLE = [[236, 106], [637, 118], [640, 880], [450, 902], [284, 926], [284, 772], [236, 772], [236, 560], [243, 520], [259, 516], [260, 500], [252, 478], [236, 472]];
 const DR = { x: .41345, y: .2315, w: .40778, h: .47895 }, AR = 1447 / 1540;
-let walkReady = 0, W = {};
+let walkReady = 0, W = {}, p0 = null;
 function walkInit() {
   if (still) { document.documentElement.classList.add('still'); return }
   const m = innerWidth <= 860 ? '-m' : '', src = { shop: 'shop' + m, door: 'door', l: 'leaf-l', r: 'leaf-r', in: 'feast' + m };
-  Promise.all(Object.entries(src).map(([k, f]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { W[k] = i; ok() }; i.onerror = no; i.src = `img/${f}.webp` }))).then(() => { walkReady = 1; $('stage').classList.add('live'); walk() }).catch(() => document.documentElement.classList.add('still'));
+  Promise.all(Object.entries(src).map(([k, f]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (window.createImageBitmap ? createImageBitmap(i) : Promise.resolve(i)).catch(() => i).then(b => { W[k] = b; ok() }); i.onerror = no; i.src = `img/${f}.webp` }))).then(() => { walkReady = 1; $('stage').classList.add('live'); walk() }).catch(() => document.documentElement.classList.add('still'));
 }
 const io = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+// draw only the part of a photo that is on screen: much lighter when zoomed in
+function part(c, im, x, y, w, h, vw, vh) {
+  const kx = im.width / w, ky = im.height / h, a = Math.max(0, -x), b = Math.max(0, -y), r = Math.min(w, vw - x), d = Math.min(h, vh - y);
+  if (r > a && d > b) c.drawImage(im, a * kx, b * ky, (r - a) * kx, (d - b) * ky, x + a, y + b, r - a, d - b);
+}
 function leaf(c, im, x, y, w, h, left, th, cy) { // a glass door on its hinge, drawn in strips so it keeps its perspective
-  const N = 44, D = w * 2.4, hx = left ? x : x + w, k = im.width / N; let px = null;
+  const N = 30, D = w * 2.4, hx = left ? x : x + w, k = im.width / N; let px = null;
   const at = t => { const s = D / (D + t * w * Math.sin(th)); return [hx + (left ? 1 : -1) * t * w * Math.cos(th) * s, s] };
   for (let i = 0; i < N; i++) { const a = at(i / N), b = at((i + 1) / N), s = (a[1] + b[1]) / 2, x0 = Math.min(a[0], b[0]), ww = Math.abs(b[0] - a[0]); if (ww < .2) continue; const sx = left ? i * k : im.width - (i + 1) * k; c.drawImage(im, sx, 0, k, im.height, x0 - .4, cy + (y - cy) * s, ww + .8, h * s) }
 }
 function walk() {
   const st = $('stage'), tr = $('walk'); if ($('home').hidden) return; if (still) { st.style.setProperty('--ph', $('panel').offsetHeight + 'px'); return }
   const vw = st.clientWidth, vh = st.clientHeight, hh = st.offsetTop, r = tr.getBoundingClientRect(), top = parseFloat(getComputedStyle(st).top) || 0;
-  if (r.bottom < 0) return; const p = clamp((top - r.top) / Math.max(1, tr.offsetHeight - vh)), wide = innerWidth > 860;
+  if (r.bottom < 0 || (walkReady && p0 === r.top + vw * 1e-4 + vh * 1e-7)) return; p0 = walkReady ? r.top + vw * 1e-4 + vh * 1e-7 : null; const p = clamp((top - r.top) / Math.max(1, tr.offsetHeight - vh)), wide = innerWidth > 860;
   const ph = $('panel').offsetHeight, move = (x, y, gone) => { $('panel').style.transform = `translate(${x}px,${y}px)`; $('panel').style.visibility = gone ? 'hidden' : '' }; st.style.setProperty('--ph', ph + 'px');
   const ins = clamp((p - .74) / .14); $('inside').style.opacity = ins;
   if (!walkReady) { const o = io(clamp(p / .3)); wide ? move(-o * vw * .42, 0, o >= 1) : move(0, o * ph, o >= 1); return }
-  const q = Math.min(devicePixelRatio || 1, 2), cv = $('cv'), c = cv.getContext('2d'); if (cv.width != Math.round(vw * q) || cv.height != Math.round(vh * q)) { cv.width = Math.round(vw * q); cv.height = Math.round(vh * q) }
+  const q = Math.min(devicePixelRatio || 1, wide ? 1.25 : 2), cv = $('cv'), c = cv.getContext('2d'); if (cv.width != Math.round(vw * q) || cv.height != Math.round(vh * q)) { cv.width = Math.round(vw * q); cv.height = Math.round(vh * q) }
   c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, vw, vh);
   const R = wide ? [vw * .42, 0, vw * .58, vh] : [0, 0, vw, vh - ph];
   const S0 = Math.max(R[2], R[3] * AR), v0 = wide ? .5 : .36, S1 = Math.max(vw / .1756, vh / .3363) * 1.16;
@@ -77,8 +82,8 @@ function walk() {
   c.save(); c.beginPath(); c.rect(0, 0, vw, vh); c.clip();
   const op = io(clamp((p - .4) / .42));
   const X = x + w * DR.x, Y = y + h * DR.y, u = w * DR.w / 938, uy = h * DR.h / 1173;
-  if (z < 1) { c.drawImage(W.shop, x, y, w, h); if (w > 900) c.drawImage(W.door, X, Y, 938 * u, 1173 * uy); c.beginPath(); HOLE.forEach(([a, d], i) => c[i ? 'lineTo' : 'moveTo'](X + a * u, Y + d * uy)); c.closePath(); c.clip() }
-  if (op > 0) { const f = W.in, sc = mix(1.22, 1, io(clamp((p - .4) / .6))), m = Math.max(vw / f.width, vh / f.height) * sc, fw = f.width * m, fh = f.height * m; c.drawImage(f, (vw - fw) * (wide ? .5 : .62), (vh - fh) * .62, fw, fh); c.fillStyle = `rgba(16,12,9,${.78 * (1 - op)})`; c.fillRect(0, 0, vw, vh) }
+  if (z < 1) { const inDoor = X + 62 * u < 0 && Y + 62 * uy < 0 && X + 876 * u > vw && Y + 1111 * uy > vh; if (!inDoor) part(c, W.shop, x, y, w, h, vw, vh); if (w > 900) part(c, W.door, X, Y, 938 * u, 1173 * uy, vw, vh); c.beginPath(); HOLE.forEach(([a, d], i) => c[i ? 'lineTo' : 'moveTo'](X + a * u, Y + d * uy)); c.closePath(); c.clip() }
+  if (op > 0) { const f = W.in, sc = mix(1.22, 1, io(clamp((p - .4) / .6))), m = Math.max(vw / f.width, vh / f.height) * sc, fw = f.width * m, fh = f.height * m; part(c, f, (vw - fw) * (wide ? .5 : .62), (vh - fh) * .62, fw, fh, vw, vh); c.fillStyle = `rgba(16,12,9,${.78 * (1 - op)})`; c.fillRect(0, 0, vw, vh) }
   if (z < 1) {
     const th = op * 1.72; if (th < 1.56) { leaf(c, W.l, X + 232 * u, Y + 100 * uy, 220 * u, 832 * uy, 1, th, dy); leaf(c, W.r, X + 440 * u, Y + 100 * uy, 204 * u, 832 * uy, 0, th, dy) }
   }
