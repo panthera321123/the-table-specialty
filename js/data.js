@@ -79,7 +79,10 @@ const REVIEWS = [
 ];
 
 /* Opening hours in minutes after midnight, Malaysia time. Day 0 is Sunday. */
-const HOURS = { open: 720, friday: 840, close: 1380, lastCall: 1320, lastTable: 1260, rest: 4 };
+const HOURS = { open: 840, close: 1320, lastTable: 1230, lastPick: 1290, rest: 4 };
+/* Plates on the spinning table */
+const SPIN = ['nero', 'matcha', 'lamb', 'rosecake', 'tomyum', 'lemon', 'butter', 'tiramisu'];
+
 /* Expected dates, official calendar. Confirmed after the moon sighting. */
 const RAMADAN = ['2027-02-08', '2027-03-09'];
 const CAFE_WA = '60184710719', PANTHERA_WA = '60175141880';

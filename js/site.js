@@ -5,7 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 
 /* ---------- saved on this device ---------- */
-const fresh = () => ({ l: 0, cart: {}, memo: {}, req: [], g: 2, d: 0, t: 0, occ: '', eat: 0, cafe: { mode: 'open', day: 0, late: 840, sold: {}, price: {}, link: '' } });
+const fresh = () => ({ l: 0, cart: {}, memo: {}, req: [], g: 2, d: 0, t: 0, occ: '', eat: 0, cafe: { mode: 'open', day: 0, late: 960, sold: {}, price: {}, link: '' } });
 let S = fresh();
 const load = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); if (x) S = { ...fresh(), ...x, cafe: { ...fresh().cafe, ...x.cafe } } } catch {} };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} };
@@ -31,64 +31,108 @@ const fm = m => { const h = m / 60 | 0, x = h > 12 ? h - 12 : h, n = String(m % 
 const hr = m => m == 720 ? T('12 pm', '12 tengah hari') : m % 60 ? fm(m) : T(`${m / 60 - 12} pm`, `${m / 60 - 12} ${m < 1140 ? 'petang' : 'malam'}`);
 const ram = d => iso(d) >= RAMADAN[0] && iso(d) <= RAMADAN[1];
 const mode = () => S.cafe.day == myt().d ? S.cafe.mode : 'open';
-const first = d => { const base = wd(d) == 5 ? HOURS.friday : HOURS.open; return d == myt().d && mode() == 'late' ? Math.max(base, S.cafe.late) : base };
+const first = d => { return d == myt().d && mode() == 'late' ? Math.max(HOURS.open, S.cafe.late) : HOURS.open };
 const shut = d => wd(d) == HOURS.rest || (d == myt().d && mode() == 'closed');
-const times = d => { const n = myt(); if (shut(d)) return []; const all = ram(d) ? [1110, 1140, 1230, 1260] : Array.from({ length: (HOURS.lastTable - HOURS.open) / 30 + 1 }, (_, i) => HOURS.open + i * 30); return all.filter(m => m >= first(d) && (d > n.d || m > n.m + 30)) };
+const times = d => { const n = myt(); if (shut(d)) return []; const all = ram(d) ? [1110, 1140, 1230] : Array.from({ length: (HOURS.lastTable - HOURS.open) / 30 + 1 }, (_, i) => HOURS.open + i * 30); return all.filter(m => m >= first(d) && (d > n.d || m > n.m + 30)) };
 
 function now() {
   const n = myt(), e = $('now'), s = e.lastElementChild, on = !shut(n.d) && n.m >= first(n.d) && n.m < HOURS.close;
-  e.classList.toggle('y', on && n.m < HOURS.lastCall); e.classList.toggle('x', mode() == 'closed');
-  if (on) s.textContent = n.m >= HOURS.lastCall ? T('Last call has passed', 'Pesanan terakhir tamat') : T('Open now', 'Buka sekarang');
+  e.classList.toggle('y', on); e.classList.toggle('x', mode() == 'closed');
+  if (on) s.textContent = T('Open until ', 'Buka hingga ') + hr(HOURS.close);
   else { let d = n.d; if (shut(d) || n.m >= first(d)) do d += DAY; while (shut(d)); const k = (d - n.d) / DAY; s.textContent = T('Opens ', 'Buka ') + (k == 0 ? '' : k == 1 ? T('tomorrow ', 'esok ') : fd(d, { weekday: 'short' }) + ' ') + hr(first(d)) }
   const m = mode(); $('notice').hidden = m == 'open'; if (m != 'open') $('notice').textContent = m == 'closed' ? T('We are closed today. See you soon!', 'Kami tutup hari ini. Jumpa lagi!') : T(`Today we open at ${hr(S.cafe.late)}.`, `Hari ini kami buka jam ${hr(S.cafe.late)}.`);
 }
 
-/* ---------- walk in through the door ---------- */
+/* ---------- the intro: his shopfront by day and by evening, and a door you can open ---------- */
+const AR = 2304 / 2448, DR = { x: 951 / 2304, y: 567 / 2448, w: 938 / 2304, h: 1173 / 2448 }, UD = 1389 / 2304, VD = 1072 / 2448; // where the door sits in the photo
 const HOLE = [[236, 106], [637, 118], [640, 880], [450, 902], [284, 926], [284, 772], [236, 772], [236, 560], [243, 520], [259, 516], [260, 500], [252, 478], [236, 472]];
-const DR = { x: .41345, y: .2315, w: .40778, h: .47895 }, AR = 1447 / 1540;
-let walkReady = 0, W = {}, p0 = null;
-function walkInit() {
-  if (still) { document.documentElement.classList.add('still'); return }
-  const m = innerWidth <= 860 ? '-m' : '', src = { shop: 'shop' + m, door: 'door', l: 'leaf-l', r: 'leaf-r', in: 'feast' + m };
-  Promise.all(Object.entries(src).map(([k, f]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (window.createImageBitmap ? createImageBitmap(i) : Promise.resolve(i)).catch(() => i).then(b => { W[k] = b; ok() }); i.onerror = no; i.src = `img/${f}.webp` }))).then(() => { walkReady = 1; $('stage').classList.add('live'); walk() }).catch(() => document.documentElement.classList.add('still'));
+const LAMPS = [[.36, .1, [[1019, 262], [1502, 252], [1505, 398], [1023, 404]]], [.52, .1, [[460, 634], [1016, 656], [1022, 1297], [468, 1332]]], [.66, .1, HOLE.map(([a, b]) => [a + 951, b + 567])]]; // sign, window, door, in photo pixels
+let W = {}, ready = 0, dusk = 0, going = 0, ajar = 0, last0 = '', auto = 0;
+const io = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, sm = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) };
+const isNight = () => { const h = myt().m / 60; return h >= 19 || h < 7 };
+const img = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => (window.createImageBitmap ? createImageBitmap(i) : Promise.resolve(i)).catch(() => i).then(ok); i.onerror = no; i.src = `img/${f}.webp` });
+async function walkInit() {
+  dusk = isNight() ? 1 : 0; document.documentElement.classList.toggle('still', still); if (still) return;
+  const m = innerWidth <= 860 ? '-m' : '', get = async t => { const r = await Promise.all([img('shop' + t + m), img('door' + t), img('leaf-l' + t), img('leaf-r' + t)]); return { shop: r[0], door: r[1], l: r[2], r: r[3] } };
+  try { const a = dusk ? '-n' : '', b = dusk ? '' : '-n'; const [x, f] = await Promise.all([get(a), img('feast' + m)]); W[dusk ? 'n' : 'd'] = x; W.in = f; ready = 1; $('stage').classList.add('live'); walk(1); W[dusk ? 'd' : 'n'] = await get(b); ready = 2; setTimeout(sky, 2400) } catch { document.documentElement.classList.add('still') }
 }
-const io = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+function sky() { // the street turns to evening, the lamps come on one by one, then morning comes back
+  const t0 = performance.now(), up = dusk < .5; going = up ? 1 : -1;
+  const f = t => { const k = clamp((t - t0) / (up ? 3000 : 2400)); if (prog() > .02) { dusk = up ? (k > .45 ? 1 : 0) : (k > .5 ? 0 : 1); going = 0; walk(1); return setTimeout(wait, 1500) } dusk = up ? k : 1 - k; walk(1); if (k < 1) requestAnimationFrame(f); else { going = 0; setTimeout(wait, up ? 6500 : 4500) } };
+  const wait = () => { if (document.hidden || $('home').hidden || prog() > .02) return setTimeout(wait, 1200); requestAnimationFrame(sky) };
+  requestAnimationFrame(f);
+}
+const track = () => $('walk').offsetHeight - $('stage').offsetHeight, prog = () => clamp(-$('walk').getBoundingClientRect().top / Math.max(1, track()));
 // draw only the part of a photo that is on screen: much lighter when zoomed in
 function part(c, im, x, y, w, h, vw, vh) {
   const kx = im.width / w, ky = im.height / h, a = Math.max(0, -x), b = Math.max(0, -y), r = Math.min(w, vw - x), d = Math.min(h, vh - y);
   if (r > a && d > b) c.drawImage(im, a * kx, b * ky, (r - a) * kx, (d - b) * ky, x + a, y + b, r - a, d - b);
 }
 function leaf(c, im, x, y, w, h, left, th, cy) { // a glass door on its hinge, drawn in strips so it keeps its perspective
-  const N = 30, D = w * 2.4, hx = left ? x : x + w, k = im.width / N; let px = null;
+  const N = 30, D = w * 2.4, hx = left ? x : x + w, k = im.width / N;
   const at = t => { const s = D / (D + t * w * Math.sin(th)); return [hx + (left ? 1 : -1) * t * w * Math.cos(th) * s, s] };
   for (let i = 0; i < N; i++) { const a = at(i / N), b = at((i + 1) / N), s = (a[1] + b[1]) / 2, x0 = Math.min(a[0], b[0]), ww = Math.abs(b[0] - a[0]); if (ww < .2) continue; const sx = left ? i * k : im.width - (i + 1) * k; c.drawImage(im, sx, 0, k, im.height, x0 - .4, cy + (y - cy) * s, ww + .8, h * s) }
 }
-function walk() {
-  const st = $('stage'), tr = $('walk'); if ($('home').hidden) return; if (still) { st.style.setProperty('--ph', $('panel').offsetHeight + 'px'); return }
-  const vw = st.clientWidth, vh = st.clientHeight, hh = st.offsetTop, r = tr.getBoundingClientRect(), top = parseFloat(getComputedStyle(st).top) || 0;
-  if (r.bottom < 0 || (walkReady && p0 === r.top + vw * 1e-4 + vh * 1e-7)) return; p0 = walkReady ? r.top + vw * 1e-4 + vh * 1e-7 : null; const p = clamp((top - r.top) / Math.max(1, tr.offsetHeight - vh)), wide = innerWidth > 860;
-  const ph = $('panel').offsetHeight, move = (x, y, gone) => { $('panel').style.transform = `translate(${x}px,${y}px)`; $('panel').style.visibility = gone ? 'hidden' : '' }; st.style.setProperty('--ph', ph + 'px');
-  const ins = clamp((p - .74) / .14); $('inside').style.opacity = ins;
-  if (!walkReady) { const o = io(clamp(p / .3)); wide ? move(-o * vw * .42, 0, o >= 1) : move(0, o * ph, o >= 1); return }
+function walk(force) {
+  if ($('home').hidden) return; const root = document.documentElement, st = $('stage'), vw = st.clientWidth, vh = st.clientHeight, p = still ? 0 : prog(), over = $('walk').getBoundingClientRect().bottom;
+  root.classList.toggle('intro', over > 70); root.classList.toggle('outside', !still && p < .7); if (over < 0 || still) return;
+  const key = [p, vw, vh, dusk, ajar].join(); if (!force && key === last0) return; last0 = key;
+  const gone = sm(p, 0, .16), arr = sm(p, .76, .9); $('hello').style.opacity = 1 - gone; $('hello').style.transform = `translateY(${gone * 40}px)`; $('hello').style.visibility = $('doorway').style.visibility = gone >= 1 ? 'hidden' : ''; $('shade').style.opacity = 1 - gone;
+  $('ask').style.opacity = arr; $('ask').style.visibility = arr > 0 ? 'visible' : 'hidden'; $('ask').style.transform = `translateY(${(1 - arr) * 24}px)`;
+  const wide = vw > 860, W0 = Math.max(vw, vh * AR), H0 = W0 / AR, x0 = -(W0 - vw) * (wide ? .5 : .7), y0 = -(H0 - vh) * .1; // same framing as the poster picture
+  if (!$('doorway').dataset.k || $('doorway').dataset.k != vw + 'x' + vh) { const s = $('doorway').style; $('doorway').dataset.k = vw + 'x' + vh; s.left = x0 + W0 * (DR.x + DR.w * .25) + 'px'; s.top = y0 + H0 * (DR.y + DR.h * .09) + 'px'; s.width = W0 * DR.w * .435 + 'px'; s.height = Math.min(H0 * DR.h * .68, vh) + 'px' }
+  if (!ready) return;
   const q = Math.min(devicePixelRatio || 1, wide ? 1.25 : 2), cv = $('cv'), c = cv.getContext('2d'); if (cv.width != Math.round(vw * q) || cv.height != Math.round(vh * q)) { cv.width = Math.round(vw * q); cv.height = Math.round(vh * q) }
-  c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, vw, vh);
-  const R = wide ? [vw * .42, 0, vw * .58, vh] : [0, 0, vw, vh - ph];
-  const S0 = Math.max(R[2], R[3] * AR), v0 = wide ? .5 : .36, S1 = Math.max(vw / .1756, vh / .3363) * 1.16;
-  const z = io(clamp(p / .8)), w = S0 * (S1 / S0) ** z, h = w / AR, ud = .6038, vd = .4377, H0 = S0 / AR;
-  const oy0 = clamp(R[3] / 2 - v0 * H0, R[3] - H0, 0), ox0 = Math.max(R[0] + (R[2] - S0) * .5, vw - S0), k = 1 - (1 - z) ** 1.6;
-  let x = mix(ox0 + ud * S0, vw / 2, k) - ud * w, y = mix(oy0 + vd * H0, vh / 2, k) - vd * h; x = Math.max(x, vw - w); y = Math.min(y, 0); if (wide) y = Math.max(y, vh - h); else x = Math.min(x, 0);
-  const dy = y + vd * h; // the red panel is pushed away by the photo's own edge
-  if (wide) { const g = clamp(R[0] + x - ox0, 0, R[0]); move(g - R[0], 0, g <= 0) } else { const g = clamp(R[3] + y + h - oy0 - H0, R[3], vh); move(0, g - R[3], g >= vh) }
-  c.save(); c.beginPath(); c.rect(0, 0, vw, vh); c.clip();
-  const op = io(clamp((p - .4) / .42));
-  const X = x + w * DR.x, Y = y + h * DR.y, u = w * DR.w / 938, uy = h * DR.h / 1173;
-  if (z < 1) { const inDoor = X + 62 * u < 0 && Y + 62 * uy < 0 && X + 876 * u > vw && Y + 1111 * uy > vh; if (!inDoor) part(c, W.shop, x, y, w, h, vw, vh); if (w > 900) part(c, W.door, X, Y, 938 * u, 1173 * uy, vw, vh); c.beginPath(); HOLE.forEach(([a, d], i) => c[i ? 'lineTo' : 'moveTo'](X + a * u, Y + d * uy)); c.closePath(); c.clip() }
-  if (op > 0) { const f = W.in, sc = mix(1.22, 1, io(clamp((p - .4) / .6))), m = Math.max(vw / f.width, vh / f.height) * sc, fw = f.width * m, fh = f.height * m; part(c, f, (vw - fw) * (wide ? .5 : .62), (vh - fh) * .62, fw, fh, vw, vh); c.fillStyle = `rgba(16,12,9,${.78 * (1 - op)})`; c.fillRect(0, 0, vw, vh) }
-  if (z < 1) {
-    const th = op * 1.72; if (th < 1.56) { leaf(c, W.l, X + 232 * u, Y + 100 * uy, 220 * u, 832 * uy, 1, th, dy); leaf(c, W.r, X + 440 * u, Y + 100 * uy, 204 * u, 832 * uy, 0, th, dy) }
+  c.setTransform(q, 0, 0, q, 0, 0);
+  const W1 = Math.max(vw / .1753, vh / .336) * 1.16, z = io(clamp(p / .8)), w = W0 * (W1 / W0) ** z, h = w / AR, k = 1 - (1 - z) ** 1.6;
+  let x = mix(x0 + UD * W0, vw / 2, k) - UD * w, y = mix(y0 + VD * H0, vh / 2, k) - VD * h; x = clamp(x, vw - w, 0); y = clamp(y, vh - h, 0);
+  const cy = y + VD * h, op = Math.max(io(clamp((p - .38) / .42)), ajar * .09), X = x + w * DR.x, Y = y + h * DR.y, u = w * DR.w / 938, uy = h * DR.h / 1173;
+  const inDoor = X + 262 * u < 0 && Y + 122 * uy < 0 && X + 634 * u > vw && Y + 876 * uy > vh;
+  const scene = (A, a) => { c.globalAlpha = a; if (!inDoor) { part(c, A.shop, x, y, w, h, vw, vh); if (w > A.shop.width * 1.05) part(c, A.door, X, Y, 938 * u, 1173 * uy, vw, vh) } c.globalAlpha = 1 };
+  if (dusk <= 0 || !W.n) scene(W.d || W.n, 1); else if (dusk >= 1 || !W.d) scene(W.n || W.d, 1);
+  else if (going < 0) { scene(W.n, 1); scene(W.d, sm(1 - dusk, 0, 1)) }
+  else { scene(W.d, 1); c.globalCompositeOperation = 'multiply'; const g = sm(dusk, 0, .42), m = (a, b) => Math.round(mix(a, b, g)); c.fillStyle = `rgb(${m(255, 34)},${m(255, 38)},${m(255, 56)})`; c.fillRect(0, 0, vw, vh); c.globalCompositeOperation = 'source-over';
+    LAMPS.forEach(([t, d, P], i) => { let a = sm(dusk, t, t + d); if (a <= 0) return; if (i < 2 && a < 1) a *= Math.sin(a * 23) > -.2 ? 1 : .25; c.save(); c.beginPath(); P.forEach(([a, b], k) => c[k ? 'lineTo' : 'moveTo'](x + a * w / 2304, y + b * h / 2448)); c.closePath(); c.clip(); scene(W.n, a); c.restore() }); scene(W.n, sm(dusk, .74, 1)) }
+  if (op > 0) {
+    const A = dusk > .5 && W.n ? W.n : W.d || W.n; c.save(); c.beginPath(); HOLE.forEach(([a, d], i) => c[i ? 'lineTo' : 'moveTo'](X + a * u, Y + d * uy)); c.closePath(); if (z < 1) c.clip();
+    const f = W.in, sc = mix(1.22, 1, io(clamp((p - .38) / .62))), m = Math.max(vw / f.width, vh / f.height) * sc, fw = f.width * m, fh = f.height * m; part(c, f, (vw - fw) * (wide ? .5 : .62), (vh - fh) * .62, fw, fh, vw, vh); c.fillStyle = `rgba(16,12,9,${.7 * (1 - op)})`; c.fillRect(0, 0, vw, vh);
+    const th = op * 1.72; if (th < 1.56) { leaf(c, A.l, X + 232 * u, Y + 100 * uy, 220 * u, 832 * uy, 1, th, cy); leaf(c, A.r, X + 440 * u, Y + 100 * uy, 204 * u, 832 * uy, 0, th, cy) }
+    c.restore();
   }
-  c.restore();
 }
+function come() { // one tap walks you in; touching the page hands control back
+  if (still) { $('ask').scrollIntoView(); return } const a = scrollY, b = scrollY + $('walk').getBoundingClientRect().top + track() * .97, t0 = performance.now(), me = ++auto;
+  const f = t => { if (me != auto) return; const k = clamp((t - t0) / 3600); scrollTo(0, mix(a, b, io(k))); if (k < 1) requestAnimationFrame(f); else $('yes').focus({ preventScroll: true }) }; requestAnimationFrame(f);
+}
+['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, () => auto++, { passive: true }));
+$('come').onclick = $('doorway').onclick = come;
+{ let to = 0, on = 0; const sw = v => { to = v; if (on) return; on = 1; const f = () => { ajar += (to - ajar) * .14; if (Math.abs(to - ajar) < .004) { ajar = to; on = 0 } walk(); if (on) requestAnimationFrame(f) }; requestAnimationFrame(f) };
+  [$('doorway'), $('come')].forEach(b => { b.onpointerenter = e => e.pointerType == 'mouse' && sw(1); b.onpointerleave = () => sw(0) }) }
+
+/* one sentence is all it takes to book */
+let A1 = null;
+function ask() {
+  const n = myt(), h = n.m / 60, days = Array.from({ length: 12 }, (_, i) => n.d + i * DAY).filter(d => times(d).length).slice(0, 7); A1 = A1 || { g: 2, d: 0, t: 0 }; if (!days.includes(A1.d)) A1.d = days[0]; const ts = times(A1.d); if (!ts.includes(A1.t)) A1.t = ts.includes(1170) ? 1170 : ts[ts.length - 1];
+  $('hi').textContent = h < 12 ? T('Good morning.', 'Selamat pagi.') : h < 14 ? T('Good afternoon.', 'Selamat tengah hari.') : h < 19 ? T('Good afternoon.', 'Selamat petang.') : T('Good evening.', 'Selamat malam.');
+  const sel = (id, lab, O, v) => `<select id="${id}" aria-label="${lab}">${O.map(([a, b]) => `<option value="${a}" ${a == v ? 'selected' : ''}>${b}</option>`).join('')}</select>`, dn = d => d == n.d ? T('today', 'hari ini') : d == n.d + DAY ? T('tomorrow', 'esok') : fd(d, { weekday: 'long' });
+  $('q').innerHTML = `${T('A table for ', 'Meja untuk ')}${sel('ag', T('Guests', 'Tetamu'), Array.from({ length: 20 }, (_, i) => [i + 1, i + 1]), A1.g)}${T('', ' orang')} ${sel('ad', T('Day', 'Hari'), days.map(d => [d, dn(d)]), A1.d)}${T(' at ', ' jam ')}<span>${sel('at', T('Time', 'Masa'), ts.map(t => [t, fm(t)]), A1.t)}?</span>`;
+  const r = document.createElement('span'); r.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; $('q').append(r); A('select', $('q')).forEach(s => { r.textContent = s.selectedOptions[0].text; s.style.width = Math.ceil(r.getBoundingClientRect().width) + 4 + 'px' }); r.remove();
+}
+$('q').onchange = e => { A1[{ ag: 'g', ad: 'd', at: 't' }[e.target.id]] = +e.target.value; const id = e.target.id; ask(); $(id).focus({ preventScroll: true }) };
+$('yes').onclick = () => { S.g = A1.g; S.d = A1.d; S.t = A1.t; pg = null; save(); location.hash = 'book'; setTimeout(() => { $('fn').scrollIntoView({ block: 'center' }); $('fn').focus({ preventScroll: true }); toast(T('Just add your name and send.', 'Isi nama anda dan hantar.')) }, 80) };
+
+/* ---------- spin the table ---------- */
+{ const N = SPIN.length, st = 360 / N; let ang = 0, v = 0, run = 0, drag = null, lt = 0, seen = -1;
+  const at = () => ((Math.round(-ang / st) % N) + N) % N, draw = () => { $('ring').style.transform = `rotate(${ang}deg)`; A('.sp', $('ring')).forEach(e => e.firstElementChild.style.transform = `rotate(${-ang - e.dataset.i * st}deg)`); const i = at(); if (i != seen) { seen = i; $('hubn').textContent = nm(IT[SPIN[i]]); A('.sp', $('ring')).forEach(e => e.classList.toggle('on', e.dataset.i == i)); if (drag || run) navigator.vibrate?.(6) } };
+  window.__spin = () => { $('ring').innerHTML = SPIN.map((id, i) => `<div class="sp" data-i="${i}" style="transform:rotate(${i * st}deg)"><img loading="lazy" src="img/d-${IT[id].i}.webp" width="110" height="110" alt=""></div>`).join(''); seen = -1; draw() };
+  const settle = () => { const to = Math.round(ang / st) * st, f = () => { if (drag || run) return; ang += (to - ang) * .16; if (Math.abs(to - ang) < .08) { ang = to; draw(); return } draw(); requestAnimationFrame(f) }; still ? (ang = to, draw()) : f() };
+  const roll = () => { if (run) return; run = 1; const f = () => { if (drag) { run = 0; return } ang += v; v *= .982; draw(); if (Math.abs(v) > .35) requestAnimationFrame(f); else { run = 0; settle() } }; requestAnimationFrame(f) };
+  const a = e => { const r = $('rt').getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI };
+  $('rt').onpointerdown = e => { if (e.target.closest('button')) return; drag = { a: a(e), g: ang }; v = 0; lt = performance.now(); $('rt').setPointerCapture(e.pointerId) };
+  $('rt').onpointermove = e => { if (!drag) return; let d = a(e) - drag.a; d = ((d + 540) % 360) - 180; const n = performance.now(); ang += d; v = mix(v, d / Math.max(1, n - lt) * 16, .5); drag.a = a(e); lt = n; draw() };
+  $('rt').onpointerup = $('rt').onpointercancel = () => { if (!drag) return; drag = null; v = clamp(v, -26, 26); Math.abs(v) > 1.5 && !still ? roll() : settle() };
+  $('spgo').onclick = () => { if (run) return; if (still) { ang -= st * (1 + Math.floor(Math.random() * (N - 1))); return settle() } v = 15 + Math.random() * 9; roll() };
+  $('huba').onclick = () => { if (run) return; const i = IT[SPIN[at()]]; add(i.id); toast(nm(i) + T(' is on your table.', ' ada di meja anda.')) } }
 
 /* ---------- four big plates ---------- */
 let star = 0;
@@ -165,7 +209,7 @@ const total = () => { let s = 0, un = 0; items().forEach(([i, n]) => price(i) ? 
 const list = () => items().map(([i, n]) => `${n} × ${nm(i)}${price(i) ? ' (' + rm(price(i) * n) + ')' : ''}${S.memo[i.id] ? '\n    ' + S.memo[i.id] : ''}`).join('\n');
 const totLine = () => { const [s, un] = total(); return s && !un ? rm(s) : s ? rm(s) + T(' + items the café will price', ' + item yang akan dihargakan oleh kafe') : T('The café will confirm it', 'Kafe akan mengesahkannya') };
 const mark = () => T('(Sent from the Panthera demo website)', '(Dihantar dari laman demo Panthera)');
-const pickTimes = d => { const n = myt(); if (shut(d) || ram(d)) return []; const r = []; for (let m = first(d) + 30; m <= HOURS.lastCall; m += 30) if (d > n.d || m >= n.m + 30) r.push(m); return r };
+const pickTimes = d => { const n = myt(); if (shut(d) || ram(d)) return []; const r = []; for (let m = first(d) + 30; m <= HOURS.lastPick; m += 30) if (d > n.d || m >= n.m + 30) r.push(m); return r };
 const orderText = () => [T("Hi The Table! I'd like to order for pick-up.", 'Hai The Table! Saya ingin memesan untuk diambil.'), T('Name', 'Nama') + ': ' + (on || '…'), T('Pick up', 'Ambil') + ': ' + long(pd) + ', ' + (pt ? fm(pt) : '…'), '', list(), '', T('Total', 'Jumlah') + ': ' + totLine(), oo && T('Note', 'Nota') + ': ' + oo, mark()].filter(x => x !== '' || 1).filter(x => x !== false && x != null).join('\n').replace(/\n{3,}/g, '\n\n');
 function order(first1) {
   const d = $('order'), I = items(), top = d.scrollTop; if (!I.length) { if (d.open) d.close(); return }
@@ -195,7 +239,7 @@ function cal() {
   const n = myt().d, w0 = week0(); pg = pg ?? clamp(Math.floor((S.d - w0) / (35 * DAY)), 0, 1);
   const a = w0 + pg * 35 * DAY, sun = Date.UTC(2026, 0, 4); let r = 0;
   const cells = Array.from({ length: 35 }, (_, i) => { const d = a + i * DAY, dt = new Date(d).getUTCDate(), ok = d >= n && d <= LASTDAY() && times(d).length, m = ram(d); if (m && ok) r = 1; return `<button type="button" data-d="${d}" ${ok ? '' : 'disabled'} aria-pressed="${d == S.d}" class="${m ? 'rm' : ''} ${d == n ? 'td' : ''}" aria-label="${long(d)}${m ? ', Ramadan' : ''}${wd(d) == HOURS.rest ? T(', closed', ', tutup') : ''}">${dt}${dt == 1 || i == 0 ? `<small>${fd(d, { month: 'short' })}</small>` : ''}</button>` }).join('');
-  $('cal').innerHTML = `<div class="calh"><button type="button" data-m="0" ${pg ? '' : 'disabled'} aria-label="${T('Earlier dates', 'Tarikh lebih awal')}">‹</button><span>${fd(a, { month: 'long' })}${T(' to ', ' hingga ')}${fd(a + 34 * DAY, { month: 'long', year: 'numeric' })}</span><button type="button" data-m="1" ${pg ? 'disabled' : ''} aria-label="${T('Later dates', 'Tarikh seterusnya')}">›</button></div><div class="cg">${Array.from({ length: 7 }, (_, i) => `<span>${fd(sun + i * DAY, { weekday: 'short' }).slice(0, 3)}</span>`).join('')}${cells}</div><p class="key">${r ? `<span><i></i>${T('Ramadan (expected dates)', 'Ramadan (tarikh jangkaan)')}</span>` : ''}<span>${T('Closed on Thursdays. Fridays from 2 pm.', 'Tutup setiap Khamis. Jumaat dari 2 petang.')}</span></p>`;
+  $('cal').innerHTML = `<div class="calh"><button type="button" data-m="0" ${pg ? '' : 'disabled'} aria-label="${T('Earlier dates', 'Tarikh lebih awal')}">‹</button><span>${fd(a, { month: 'long' })}${T(' to ', ' hingga ')}${fd(a + 34 * DAY, { month: 'long', year: 'numeric' })}</span><button type="button" data-m="1" ${pg ? 'disabled' : ''} aria-label="${T('Later dates', 'Tarikh seterusnya')}">›</button></div><div class="cg">${Array.from({ length: 7 }, (_, i) => `<span>${fd(sun + i * DAY, { weekday: 'short' }).slice(0, 3)}</span>`).join('')}${cells}</div><p class="key">${r ? `<span><i></i>${T('Ramadan (expected dates)', 'Ramadan (tarikh jangkaan)')}</span>` : ''}<span>${T('Closed on Thursdays.', 'Tutup setiap Khamis.')}</span></p>`;
 }
 $('cal').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.m) { pg = +b.dataset.m; cal(); $('cal').querySelector('.calh button:not(:disabled)')?.focus({ preventScroll: true }) } else { S.d = +b.dataset.d; if (ram(S.d)) S.occ = 'iftar'; else if (S.occ == 'iftar') S.occ = ''; books(); $('cal').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }) } };
 const pre = () => S.eat && count();
@@ -208,7 +252,7 @@ function books() {
   const n = myt().d; if (!(S.d >= n) || S.d > LASTDAY() || !times(S.d).length) { S.d = n; while (!times(S.d).length) S.d += DAY; S.t = 0 } if (S.t && !times(S.d).includes(S.t)) S.t = 0;
   $('gn').textContent = S.g; $('gm').disabled = S.g < 2; $('gp').disabled = S.g > 19;
   const ts = times(S.d), part = (t, f) => { const x = ts.filter(f); return x.length ? `<p>${t}</p><div>` + x.map(m => `<button type="button" data-t="${m}" aria-pressed="${m == S.t}">${fm(m)}</button>`).join('') + '</div>' : '' };
-  $('sl').innerHTML = ram(S.d) ? part(T('Iftar, be seated before Maghrib', 'Iftar, duduk sebelum Maghrib'), m => m < 1200) + part(T('After Maghrib', 'Selepas Maghrib'), m => m >= 1200) + `<p class="hint">${T('Ramadan hours and menu are not out yet. The café confirms both when it replies.', 'Waktu dan menu Ramadan belum diumumkan. Kafe akan mengesahkannya semasa membalas.')}</p>` : part(T('Lunch', 'Makan tengah hari'), m => m < 900) + part(T('Afternoon coffee', 'Kopi petang'), m => m >= 900 && m < 1080) + part(T('Dinner', 'Makan malam'), m => m >= 1080);
+  $('sl').innerHTML = ram(S.d) ? part(T('Iftar, be seated before Maghrib', 'Iftar, duduk sebelum Maghrib'), m => m < 1200) + part(T('After Maghrib', 'Selepas Maghrib'), m => m >= 1200) + `<p class="hint">${T('Ramadan hours and menu are not out yet. The café confirms both when it replies.', 'Waktu dan menu Ramadan belum diumumkan. Kafe akan mengesahkannya semasa membalas.')}</p>` : part(T('Afternoon', 'Petang'), m => m < 1080) + part(T('Dinner', 'Makan malam'), m => m >= 1080);
   $('occ').innerHTML = OCC.filter(o => o[0] != 'iftar' || ram(S.d)).map(o => `<button type="button" data-o="${o[0]}" aria-pressed="${o[0] == S.occ}">${T(o[1], o[2])}</button>`).join('');
   cal(); slab(); save();
 }
@@ -248,8 +292,8 @@ $('cf').onsubmit = e => { e.preventDefault(); const bad = (id, t) => { $('cerr')
 
 /* ---------- find us ---------- */
 function visit() {
-  const n = myt().d, W2 = [5, 6, 0, 1, 2, 3, 4], base = Date.UTC(2026, 0, 4);
-  const rows = [[[5], hr(HOURS.friday)], [[6, 0, 1, 2, 3], hr(HOURS.open)], [[4], 0]], nmd = i => fd(base + i * DAY, { weekday: 'long' });
+  const n = myt().d, base = Date.UTC(2026, 0, 4);
+  const rows = [[[5, 6, 0, 1, 2, 3], hr(HOURS.open)], [[4], 0]], nmd = i => fd(base + i * DAY, { weekday: 'long' });
   $('days').innerHTML = rows.map(([ds, o]) => `<li class="${ds.includes(wd(n)) ? 't' : ''} ${o ? '' : 'x'}"><span>${ds.length > 1 ? nmd(ds[0]) + T(' to ', ' hingga ') + nmd(ds[ds.length - 1]) : nmd(ds[0])}</span><span>${o ? o + T(' to ', ' hingga ') + hr(HOURS.close) : T('Closed', 'Tutup')}</span></li>`).join('');
   const to = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent('The Table Specialty Coffee, 39 Jalan Green Hall, George Town');
   $('from').innerHTML = [[T('Where I am now', 'Lokasi saya sekarang'), to], [T('Penang Town Hall, on foot', 'Dewan Bandaran, berjalan kaki'), to + '&travelmode=walking&origin=' + encodeURIComponent('Penang Town Hall, George Town')], [T('Fort Cornwallis, on foot', 'Fort Cornwallis, berjalan kaki'), to + '&travelmode=walking&origin=' + encodeURIComponent('Fort Cornwallis, George Town')], ['Waze', 'https://waze.com/ul?ll=5.4223081,100.3395382&navigate=yes']].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('');
@@ -260,14 +304,14 @@ function visit() {
 function cafe() {
   const c = S.cafe, m = mode(), R = S.req.filter(r => r.st != 'cancelled');
   $('caf').innerHTML = `
-  <section><div><h2>${T('Today', 'Hari ini')}</h2><p>${T('Opening late after Solat Jumaat? One tap and the whole site knows, including the booking page.', 'Buka lewat selepas Solat Jumaat? Satu tekan dan seluruh laman tahu, termasuk halaman tempahan.')}</p></div><div><div class="chips">${[['open', 'Open as usual', 'Buka seperti biasa'], ['late', 'Opening late', 'Buka lewat'], ['closed', 'Closed today', 'Tutup hari ini']].map(x => `<button data-mode="${x[0]}" aria-pressed="${m == x[0]}">${T(x[1], x[2])}</button>`).join('')}</div>${m == 'late' ? `<label style="margin-top:16px;max-width:240px">${T('We open at', 'Kami buka jam')}<select id="clate">${[780, 810, 840, 870, 900, 960, 1020, 1080].map(x => `<option value="${x}" ${x == c.late ? 'selected' : ''}>${fm(x)}</option>`).join('')}</select></label>` : ''}</div></section>
+  <section><div><h2>${T('Today', 'Hari ini')}</h2><p>${T('Opening late today? One tap and the whole site knows, including the booking page.', 'Buka lewat hari ini? Satu tekan dan seluruh laman tahu, termasuk halaman tempahan.')}</p></div><div><div class="chips">${[['open', 'Open as usual', 'Buka seperti biasa'], ['late', 'Opening late', 'Buka lewat'], ['closed', 'Closed today', 'Tutup hari ini']].map(x => `<button data-mode="${x[0]}" aria-pressed="${m == x[0]}">${T(x[1], x[2])}</button>`).join('')}</div>${m == 'late' ? `<label style="margin-top:16px;max-width:240px">${T('We open at', 'Kami buka jam')}<select id="clate">${[870, 900, 930, 960, 1020, 1080, 1140].map(x => `<option value="${x}" ${x == c.late ? 'selected' : ''}>${fm(x)}</option>`).join('')}</select></label>` : ''}</div></section>
   <section><div><h2>${T('Requests', 'Permintaan')}</h2><p>${T('Bookings, orders and catering made on this device land here. Confirm one and the guest’s ticket changes too.', 'Tempahan, pesanan dan katering dari peranti ini masuk ke sini. Sahkan satu dan tiket tetamu turut berubah.')}</p></div><div>${R.length ? R.map(r => `<article class="tk" style="margin:0 0 14px"><h3>${r.sample ? T('Sample: ', 'Contoh: ') : ''}${kind(r)}</h3><span class="st ${r.st}">${r.st == 'sent' ? T('New', 'Baharu') : r.st == 'declined' ? T('Declined', 'Ditolak') : T(...STAT[r.st])}</span><p><b>${esc(r.name)}</b>, ${when(r)}${r.occ ? ', ' + T(...OCC.find(o => o[0] == r.occ).slice(1)).toLowerCase() : ''}${r.note ? '<br>' + esc(r.note) : ''}${r.text ? '<br><span style="white-space:pre-line">' + esc(r.text) + '</span>' : ''}${r.tot ? '<br>' + T('Total', 'Jumlah') + ': ' + esc(r.tot) : ''}</p><div class="acts">${r.st == 'sent' ? `<button class="btn s" data-r="${r.id}" data-a="confirmed">${T('Confirm', 'Sahkan')}</button><button class="btn o s" data-r="${r.id}" data-a="declined">${T("Can't do it", 'Tidak dapat')}</button>` : `<button class="btn o s" data-r="${r.id}" data-a="copy">${T('Copy the reply', 'Salin balasan')}</button>`}</div></article>`).join('') : `<div class="empty"><p>${T('Nothing yet. Book a table on the site and it lands here.', 'Belum ada. Tempah meja di laman dan ia akan masuk ke sini.')}</p><div class="acts"><a class="btn s" href="#book">${T('Book a table', 'Tempah meja')}</a><button class="btn o s" data-sample>${T('Add a sample', 'Tambah contoh')}</button></div></div>`}</div></section>
   <section><div><h2>${T('Menu and prices', 'Menu dan harga')}</h2><p>${T('Type your real prices and mark what has sold out. Then open the menu and look.', 'Isi harga sebenar anda dan tanda apa yang sudah habis. Kemudian buka menu dan lihat.')}</p><div class="acts"><button class="btn" data-send>${T('Send my prices to Panthera', 'Hantar harga saya kepada Panthera')}</button><a class="btn o" href="#menu">${T('Open the menu', 'Buka menu')}</a></div></div><div class="mt">${MENU.map(g => `<p class="mh">${T(g.en, g.ms)}</p>${g.items.map(x => { const i = IT[x[0]]; return `<div><span>${nm(i)}</span><label><input inputmode="decimal" data-price="${i.id}" value="${price(i) || ''}" aria-label="${T('Price of', 'Harga')} ${esc(nm(i))}"></label><button class="sw" data-sold="${i.id}" aria-pressed="${sold(i)}">${sold(i) ? T('Sold out', 'Habis') : T('Available', 'Ada')}</button></div>` }).join('')}`).join('')}</div></section>
   <section><div><h2>${T('Where orders go', 'Ke mana pesanan pergi')}</h2><p>${T('Orders go to WhatsApp for now. If you use online ordering in Genius POS, paste that page here and the order button opens it instead.', 'Buat masa ini pesanan pergi ke WhatsApp. Jika anda guna pesanan dalam talian Genius POS, tampal halaman itu di sini dan butang pesanan akan membukanya.')}</p></div><div><label>${T('Your ordering page', 'Halaman pesanan anda')}<input type="url" id="clink" placeholder="https://" value="${esc(c.link)}"></label><p class="hint">${T('Leave it empty to keep using WhatsApp.', 'Biarkan kosong untuk terus guna WhatsApp.')}</p></div></section>
   <section><div><h2>${T("What's in this demo", 'Apa dalam demo ini')}</h2></div><div><ul class="inc"><li><span>${T('Website, menu, booking and catering requests on WhatsApp, English and BM', 'Laman web, menu, tempahan dan permintaan katering di WhatsApp, Inggeris dan BM')}</span><b>${T('Website', 'Laman web')}</b></li><li><span>${T('Food ordering, or a link to your own ordering page', 'Pesanan makanan, atau pautan ke halaman pesanan anda')}</span><b>${T('Add-on', 'Tambahan')}</b></li><li><span>${T('This screen, working live on your own phone', 'Skrin ini, berfungsi secara langsung di telefon anda')}</span><b>${T('Quoted separately', 'Sebut harga berasingan')}</b></li></ul><p class="hint">${T('In this demo, everything you change is saved on this device only. Other people do not see it.', 'Dalam demo ini, semua perubahan disimpan pada peranti ini sahaja. Orang lain tidak melihatnya.')}</p><div class="acts"><button class="btn o s" data-reset>${T('Reset the demo', 'Set semula demo')}</button></div></div></section>`;
 }
 const reply = r => r.st == 'confirmed' ? T(`Hi ${r.name}, ${kind(r).toLowerCase()} on ${when(r)} is confirmed. See you at The Table!`, `Hai ${r.name}, ${kind(r).toLowerCase()} pada ${when(r)} telah disahkan. Jumpa di The Table!`) : T(`Hi ${r.name}, sorry, we can't do ${when(r)}. Would another time work?`, `Hai ${r.name}, maaf, kami tidak dapat menerima ${when(r)}. Boleh pilih masa lain?`);
-const refresh = () => { save(); now(); menu(); books(); mine(); tray() };
+const refresh = () => { save(); now(); ask(); menu(); books(); mine(); tray() };
 $('caf').onclick = e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset, y = scrollY, back = s => { cafe(); scrollTo(0, y); $('caf').querySelector(s)?.focus({ preventScroll: true }) };
   if (D.mode) { S.cafe.mode = D.mode; S.cafe.day = myt().d; refresh(); back(`[data-mode=${D.mode}]`); toast(D.mode == 'open' ? T('Back to normal hours.', 'Kembali ke waktu biasa.') : T('The site shows it now.', 'Laman sudah menunjukkannya.')) }
   if (D.sold) { S.cafe.sold[D.sold] ? delete S.cafe.sold[D.sold] : (S.cafe.sold[D.sold] = 1, delete S.cart[D.sold]); refresh(); back(`[data-sold=${D.sold}]`) }
@@ -279,14 +323,14 @@ $('caf').addEventListener('change', e => { const t = e.target; if (t.id == 'clat
 
 /* ---------- language, pages, start ---------- */
 A('[data-ms]').forEach(e => e.dataset.en = e.textContent);
-function lang(x) { S.l = x; save(); document.documentElement.lang = ['en', 'ms'][x]; A('[data-ms]').forEach(e => e.textContent = x ? e.dataset.ms : e.dataset.en); A('.lang button').forEach((b, i) => b.setAttribute('aria-pressed', i == x)); $('err').textContent = $('cerr').textContent = ''; now(); stars(); book(); revs(); menu(); books(); mine(); cater(); visit(); tray(); if (!$('cafe').hidden) cafe() }
+function lang(x) { S.l = x; save(); document.documentElement.lang = ['en', 'ms'][x]; A('[data-ms]').forEach(e => e.textContent = x ? e.dataset.ms : e.dataset.en); A('[data-msl]').forEach(e => { e.dataset.enl = e.dataset.enl || e.getAttribute('aria-label'); e.setAttribute('aria-label', x ? e.dataset.msl : e.dataset.enl) }); A('.lang button').forEach((b, i) => b.setAttribute('aria-pressed', i == x)); $('err').textContent = $('cerr').textContent = ''; now(); ask(); __spin(); stars(); book(); revs(); menu(); books(); mine(); cater(); visit(); tray(); if (!$('cafe').hidden) cafe() }
 document.querySelector('.lang').onclick = e => { const b = e.target.closest('button'); if (b) lang(b.dataset.l == 'ms' ? 1 : 0) };
 const PG = ['home', 'menu', 'book', 'catering', 'visit', 'cafe'];
 function route(e) {
   const h = location.hash.slice(1), p = PG.includes(h) ? h : 'home'; A('.page').forEach(s => s.hidden = s.id != p); A('dialog').forEach(d => d.open && d.close());
   A('.top a,.tabbar a').forEach(a => a.hash == '#' + (h == 'story' ? 'story' : p) || (a.closest('.tabbar') && a.hash == '#' + p) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (p == 'cafe') cafe(); if (p == 'book') { mine(); books() } if (p == 'home') pick(star, 1); tray(); $('tray').classList.remove('bump');
-  if (h == 'story') $('story').scrollIntoView(); else if (e) { scrollTo(0, 0); $(p).querySelector('h1')?.focus({ preventScroll: true }) } spy(); walk();
+  if (p == 'cafe') cafe(); if (p == 'book') { mine(); books() } if (p != 'home') document.documentElement.classList.remove('intro', 'outside'); if (p == 'home') { ask(); pick(star, 1) } tray(); $('tray').classList.remove('bump');
+  if (h == 'story' || h == 'spin') $(h).scrollIntoView(); else if (e) { scrollTo(0, 0); $(p).querySelector('h1')?.focus({ preventScroll: true }) } spy(); walk(1);
 }
 addEventListener('hashchange', route);
 A('a[href="#story"]').forEach(a => a.addEventListener('click', () => { if (location.hash == '#story') $('story').scrollIntoView({ behavior: still ? 'instant' : 'smooth' }) }));
@@ -295,5 +339,5 @@ addEventListener('scroll', frame, { passive: true });
 let vw0 = innerWidth; addEventListener('resize', () => { frame(); if (innerWidth != vw0) { const was = one; vw0 = innerWidth; pick(star, 1); if (was != (innerWidth <= 860)) { at = 0; book() } } });
 addEventListener('storage', e => { if (e.key == KEY) { load(); refresh(); if (!$('cafe').hidden) cafe() } });
 history.scrollRestoration = 'manual';
-lang(S.l ? 1 : 0); route(); walkInit(); setInterval(now, 3e4);
+lang(S.l ? 1 : 0); route(); walkInit(); setInterval(now, 3e4); document.fonts?.ready.then(ask);
 }
