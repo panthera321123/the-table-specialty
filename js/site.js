@@ -5,7 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 
 /* ---------- saved on this device ---------- */
-const fresh = () => ({ l: 0, cart: {}, memo: {}, req: [], g: 2, d: 0, t: 0, occ: '', eat: 0, v: 0, chg: 0 });
+const fresh = () => ({ l: 0, cart: {}, memo: {}, req: [], g: 2, d: 0, t: 0, occ: '', eat: 0, chg: 0 });
 let S = fresh();
 const load = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); if (x) S = { ...fresh(), ...x } } catch {} };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch {} };
@@ -45,21 +45,21 @@ function now() {
 /* ---------- the intro: his shopfront by day and by evening, and a door you can open ---------- */
 const AR = 2304 / 2448, DR = { x: 951 / 2304, y: 567 / 2448, w: 938 / 2304, h: 1173 / 2448 }, UD = 1389 / 2304, VD = 1072 / 2448; // where the door sits in the photo
 const HOLE = [[236, 106], [637, 118], [640, 880], [450, 902], [284, 926], [284, 772], [236, 772], [236, 560], [243, 520], [259, 516], [260, 500], [252, 478], [236, 472]];
-const LAMPS = [[.36, .1, [[1019, 262], [1502, 252], [1505, 398], [1023, 404]]], [.52, .1, [[460, 634], [1016, 656], [1022, 1297], [468, 1332]]], [.66, .1, HOLE.map(([a, b]) => [a + 951, b + 567])]]; // sign, window, door, in photo pixels
+const LAMPS = [[.2, .1, [[1019, 262], [1502, 252], [1505, 398], [1023, 404]]], [.38, .1, [[460, 634], [1016, 656], [1022, 1297], [468, 1332]]], [.54, .1, HOLE.map(([a, b]) => [a + 951, b + 567])]]; // sign, window, door, in photo pixels
 let W = {}, ready = 0, dusk = 0, going = 0, ajar = 0, last0 = '', auto = 0;
 const io = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, sm = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) };
 const isNight = () => { const h = myt().m / 60; return h >= 19 || h < 7 };
 const img = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => (window.createImageBitmap ? createImageBitmap(i) : Promise.resolve(i)).catch(() => i).then(ok); i.onerror = no; i.src = `img/${f}.webp` });
 async function walkInit() {
-  { const n = isNight() ? '-n' : '', p = $('poster'); p.sizes = '(max-width:860px) 100vh, 100vw'; p.srcset = `img/shop${n}-m.webp 1100w, img/shop${n}.webp 2000w`; p.src = `img/shop${n}-m.webp` }
   dusk = isNight() ? 1 : 0; document.documentElement.classList.toggle('still', still); if (still) return;
   const m = innerWidth <= 860 ? '-m' : '', get = async t => { const r = await Promise.all([img('shop' + t + m), img('door' + t), img('leaf-l' + t), img('leaf-r' + t)]); return { shop: r[0], door: r[1], l: r[2], r: r[3] } };
-  try { const a = dusk ? '-n' : '', b = dusk ? '' : '-n'; const [x, f] = await Promise.all([get(a), img('feast' + m)]); W[dusk ? 'n' : 'd'] = x; W.in = f; ready = 1; $('stage').classList.add('live'); walk(1); W[dusk ? 'd' : 'n'] = await get(b); ready = 2; setTimeout(sky, 2400) } catch { document.documentElement.classList.add('still') }
+  if (!$('poster').complete) await new Promise(r => $('poster').onload = $('poster').onerror = r); // the photo and headline come first, the film loads after
+  try { const a = dusk ? '-n' : '', b = dusk ? '' : '-n'; const [x, ...f] = await Promise.all([get(a), ...['t0', 't1', 't2', 't3', 't9'].map(img)]); W[dusk ? 'n' : 'd'] = x; W.in = f; ready = 1; $('stage').classList.add('live'); walk(1); W[dusk ? 'd' : 'n'] = await get(b); ready = 2; dusk ? (peek(1.6), setTimeout(sky, 14000)) : setTimeout(sky, 1100) } catch { document.documentElement.classList.add('still') }
 }
 function sky() { // the street turns to evening, the lamps come on one by one, then morning comes back
-  const t0 = performance.now(), up = dusk < .5; going = up ? 1 : -1;
-  const f = t => { const k = clamp((t - t0) / (up ? 3000 : 2400)); if (prog() > .02) { dusk = up ? (k > .45 ? 1 : 0) : (k > .5 ? 0 : 1); going = 0; walk(1); return setTimeout(wait, 1500) } dusk = up ? k : 1 - k; walk(1); if (k < 1) requestAnimationFrame(f); else { going = 0; setTimeout(wait, up ? 6500 : 4500) } };
-  const wait = () => { if (document.hidden || $('home').hidden || $('walk').hidden || prog() > .02) return setTimeout(wait, 1200); requestAnimationFrame(sky) };
+  const t0 = performance.now(), up = dusk < .5; if (!up) peek(0); going = up ? 1 : -1;
+  const f = t => { const k = clamp((t - t0) / (up ? 3000 : 2400)); if (prog() > .02) { dusk = up ? (k > .45 ? 1 : 0) : (k > .5 ? 0 : 1); going = 0; walk(1); return setTimeout(wait, 1500) } dusk = up ? k : 1 - k; walk(1); if (k < 1) requestAnimationFrame(f); else { going = 0; if (up) peek(1.6); setTimeout(wait, up ? 14000 : 4500) } };
+  const wait = () => { if (document.hidden || $('home').hidden || prog() > .02) return setTimeout(wait, 1200); requestAnimationFrame(sky) };
   requestAnimationFrame(f);
 }
 const track = () => $('walk').offsetHeight - $('stage').offsetHeight, prog = () => clamp(-$('walk').getBoundingClientRect().top / Math.max(1, track()));
@@ -73,11 +73,26 @@ function leaf(c, im, x, y, w, h, left, th, cy) { // a glass door on its hinge, d
   const at = t => { const s = D / (D + t * w * Math.sin(th)); return [hx + (left ? 1 : -1) * t * w * Math.cos(th) * s, s] };
   for (let i = 0; i < N; i++) { const a = at(i / N), b = at((i + 1) / N), s = (a[1] + b[1]) / 2, x0 = Math.min(a[0], b[0]), ww = Math.abs(b[0] - a[0]); if (ww < .2) continue; const sx = left ? i * k : im.width - (i + 1) * k; c.drawImage(im, sx, 0, k, im.height, x0 - .4, cy + (y - cy) * s, ww + .8, h * s) }
 }
+const DISH = [[.3184, .3811, .4383, 370 / 625], [0, .5466, .4797, 555 / 684], [.4537, .6057, .4972, 466 / 709]]; // where each dish sits on his red table
+function room(c, vw, vh, wide, p, op) { // his red table: empty when you walk in, set one dish at a time
+  const [f, ...D] = W.in, full = D.pop(), ar = f.height / f.width, e = sm(p, .56, .84);
+  const m = Math.max(vw / f.width, vh / f.height) * mix(1.22, 1, io(clamp((p - .38) / .62))), cw = f.width * m, ch = f.height * m;
+  const Fw = wide ? Math.max(vw * .62, Math.min(vw * .74, vh * 1.36)) : vw * 1.12, Fh = Fw * ar, Fx = wide ? vw - Fw : (vw - Fw) * .5, Fy = wide ? vh - Fh * .975 : vh - 62 - Fh * .97;
+  const w = mix(cw, Fw, e), h = w * ar, x = mix((vw - cw) * (wide ? .62 : .66), Fx, e), y = mix((vh - ch) * mix(.2, .5, sm(p, .3, .7)), Fy, e);
+  c.fillStyle = '#17110e'; c.fillRect(0, 0, vw, vh); if (y + h < vh) { c.fillStyle = '#c9452b'; c.fillRect(0, y + h - 1, vw, vh) }
+  part(c, f, x, y, w, h, vw, vh);
+  c.save(); c.beginPath(); c.rect(Math.max(0, x), 0, vw, vh); c.clip();
+  D.forEach((im, i) => { const k = clamp((p - (.68 + i * .075)) / .09); if (k <= 0) return; const q = 1 - (1 - k) ** 3, [a, b, s, r] = DISH[i], dw = w * s, dh = dw * r, S = mix(1.16, 1, q), cx = x + w * a + dw / 2, cy = y + h * b + dh / 2;
+    c.globalAlpha = q * .38; c.fillStyle = '#3d0a04'; c.beginPath(); c.ellipse(cx, cy + dh * .1, dw * .5, dh * .47, 0, 0, 7); c.fill(); c.globalAlpha = Math.min(1, k * 3); c.drawImage(im, cx - dw * S / 2, cy - dh * S / 2 - (1 - q) * h * .2, dw * S, dh * S); c.globalAlpha = 1 }); c.restore();
+  { const k = sm(p, .915, .96); if (k > 0) { c.globalAlpha = k; part(c, full, x, y, w, h, vw, vh); c.globalAlpha = 1 } }
+  if (e > 0) { const al = clamp((wide ? x : y) / 50), fade = (x0, y0, x1, y1, X, Y, w, h) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(23,17,14,${al})`); g.addColorStop(1, 'rgba(23,17,14,0)'); c.fillStyle = g; c.fillRect(X, Y, w, h) }; if (wide) fade(x, 0, x + w * .34, 0, x - 1, 0, w * .34 + 1, vh); else fade(0, Math.max(0, y), 0, y + h * .3, 0, Math.max(0, y) - 1, vw, y + h * .3 - Math.max(0, y) + 1) }
+  const w0 = 1 - sm(op, .12, .75); if (w0 > 0) { const g = c.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, `rgba(58,30,14,${.92 * w0})`); g.addColorStop(.42, `rgba(236,160,86,${.86 * w0})`); g.addColorStop(1, `rgba(74,34,16,${.9 * w0})`); c.fillStyle = g; c.fillRect(0, 0, vw, vh) } // warm lamplight before your eyes adjust
+}
 function walk(force) {
-  if ($('home').hidden || $('walk').hidden) return; const root = document.documentElement, st = $('stage'), vw = st.clientWidth, vh = st.clientHeight, p = still ? 0 : prog(), over = $('walk').getBoundingClientRect().bottom;
+  if ($('home').hidden) return; const root = document.documentElement, st = $('stage'), vw = st.clientWidth, vh = st.clientHeight, p = still ? 0 : prog(), over = $('walk').getBoundingClientRect().bottom;
   root.classList.toggle('intro', over > 70); root.classList.toggle('outside', !still && p < .7); if (over < 0 || still) return;
   const key = [p, vw, vh, dusk, ajar].join(); if (!force && key === last0) return; last0 = key;
-  const gone = sm(p, 0, .16), arr = sm(p, .76, .9); $('hello').style.opacity = 1 - gone; $('hello').style.transform = `translateY(${gone * 40}px)`; $('hello').style.visibility = $('doorway').style.visibility = gone >= 1 ? 'hidden' : ''; $('shade').style.opacity = 1 - gone;
+  const gone = sm(p, 0, .16), arr = sm(p, .82, .94); $('hello').style.opacity = 1 - gone; $('hello').style.transform = `translateY(${gone * 40}px)`; $('hello').style.visibility = $('doorway').style.visibility = gone >= 1 ? 'hidden' : ''; $('shade').style.opacity = 1 - gone;
   $('ask').style.opacity = arr; $('ask').style.visibility = arr > 0 ? 'visible' : 'hidden'; $('ask').style.transform = `translateY(${(1 - arr) * 24}px)`;
   const wide = vw > 860, W0 = Math.max(vw, vh * AR), H0 = W0 / AR, x0 = -(W0 - vw) * (wide ? .5 : .7), y0 = -(H0 - vh) * .1; // same framing as the poster picture
   if (!$('doorway').dataset.k || $('doorway').dataset.k != vw + 'x' + vh) { const s = $('doorway').style; $('doorway').dataset.k = vw + 'x' + vh; s.left = x0 + W0 * (DR.x + DR.w * .25) + 'px'; s.top = y0 + H0 * (DR.y + DR.h * .09) + 'px'; s.width = W0 * DR.w * .435 + 'px'; s.height = Math.min(H0 * DR.h * .68, vh) + 'px' }
@@ -94,29 +109,22 @@ function walk(force) {
   else { scene(W.d, 1); c.globalCompositeOperation = 'multiply'; const g = sm(dusk, 0, .42), m = (a, b) => Math.round(mix(a, b, g)); c.fillStyle = `rgb(${m(255, 34)},${m(255, 38)},${m(255, 56)})`; c.fillRect(0, 0, vw, vh); c.globalCompositeOperation = 'source-over';
     LAMPS.forEach(([t, d, P], i) => { let a = sm(dusk, t, t + d); if (a <= 0) return; if (i < 2 && a < 1) a *= Math.sin(a * 23) > -.2 ? 1 : .25; c.save(); c.beginPath(); P.forEach(([a, b], k) => c[k ? 'lineTo' : 'moveTo'](x + a * w / 2304, y + b * h / 2448)); c.closePath(); c.clip(); scene(W.n, a); c.restore() }); scene(W.n, sm(dusk, .74, 1)) }
   if (op > 0) {
+    if (dusk > 0) { const gx = X + 440 * u, gy = Y + 930 * uy, r = 760 * u, g = c.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, `rgba(255,176,92,${.5 * dusk * Math.min(1, op * 5)})`); g.addColorStop(1, 'rgba(255,150,70,0)'); c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(gx - r, gy - r, r * 2, r * 2); c.restore() } // warm light falls on the pavement
     const A = dusk > .5 && W.n ? W.n : W.d || W.n; c.save(); c.beginPath(); HOLE.forEach(([a, d], i) => c[i ? 'lineTo' : 'moveTo'](X + a * u, Y + d * uy)); c.closePath(); if (z < 1) c.clip();
-    const f = W.in, sc = mix(1.22, 1, io(clamp((p - .38) / .62))), m = Math.max(vw / f.width, vh / f.height) * sc, fw = f.width * m, fh = f.height * m; part(c, f, (vw - fw) * (wide ? .5 : .62), (vh - fh) * .62, fw, fh, vw, vh); c.fillStyle = `rgba(16,12,9,${.7 * (1 - op)})`; c.fillRect(0, 0, vw, vh);
+    room(c, vw, vh, wide, p, op);
     const th = op * 1.72; if (th < 1.56) { leaf(c, A.l, X + 232 * u, Y + 100 * uy, 220 * u, 832 * uy, 1, th, cy); leaf(c, A.r, X + 440 * u, Y + 100 * uy, 204 * u, 832 * uy, 0, th, cy) }
     c.restore();
   }
 }
 function come() { // one tap walks you in; touching the page hands control back
   if (still) { $('ask').scrollIntoView(); return } const a = scrollY, b = scrollY + $('walk').getBoundingClientRect().top + track() * .97, t0 = performance.now(), me = ++auto;
-  const f = t => { if (me != auto) return; const k = clamp((t - t0) / 3600); scrollTo(0, mix(a, b, io(k))); if (k < 1) requestAnimationFrame(f); else $('yes').focus({ preventScroll: true }) }; requestAnimationFrame(f);
+  const f = t => { if (me != auto) return; const k = clamp((t - t0) / 5000); scrollTo(0, mix(a, b, io(k))); if (k < 1) requestAnimationFrame(f); else $('yes').focus({ preventScroll: true }) }; requestAnimationFrame(f);
 }
 ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, () => auto++, { passive: true }));
 $('come').onclick = $('doorway').onclick = come;
-{ let to = 0, on = 0; const sw = v => { to = v; if (on) return; on = 1; const f = () => { ajar += (to - ajar) * .14; if (Math.abs(to - ajar) < .004) { ajar = to; on = 0 } walk(); if (on) requestAnimationFrame(f) }; requestAnimationFrame(f) };
-  [$('doorway'), $('come')].forEach(b => { b.onpointerenter = e => e.pointerType == 'mouse' && sw(1); b.onpointerleave = () => sw(0) }) }
-
-/* ---------- the other opening: his real red table, set one dish at a time ---------- */
-let setd = 0, walked = 0;
-const lay = async () => { if (setd) return; setd = 1; const I = A('img[data-src]', $('sc')); I.forEach(i => i.src = i.dataset.src); await Promise.all(I.map(i => i.decode().catch(() => {}))); $('sc').classList.add('set') };
-function view(v) { // V1 is the table, V2 is the walk in
-  S.v = v; save(); $('open').hidden = !!v; $('walk').hidden = !v; $('home').classList.toggle('v2', !!v); A('.vs button').forEach((b, i) => b.setAttribute('aria-pressed', i == v));
-  if (!v) { document.documentElement.classList.remove('intro', 'outside'); lay() } else if (!walked) { walked = 1; walkInit() } ask(); walk(1);
-}
-document.querySelector('.vs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (location.hash && location.hash != '#home') location.hash = 'home'; view(+b.dataset.v); scrollTo(0, 0) };
+let pkTo = 0, pkOn = 0;
+function peek(v) { pkTo = v; if (pkOn || still) return; pkOn = 1; const f = () => { ajar += (pkTo - ajar) * .07; if (Math.abs(pkTo - ajar) < .004) { ajar = pkTo; pkOn = 0 } walk(); if (pkOn) requestAnimationFrame(f) }; requestAnimationFrame(f) } // the doors open a little on their own once the lamps are on
+[$('doorway'), $('come')].forEach(b => { b.onpointerenter = e => e.pointerType == 'mouse' && peek(2.6); b.onpointerleave = () => peek(dusk > .9 ? 1.6 : 0) });
 
 /* people, day and time: the only three things a booking needs */
 let A1 = null;
@@ -126,23 +134,24 @@ function ask() {
   const sel = (id, k, lab, O, v) => `<select id="${id}" data-k="${k}" aria-label="${lab}">${O.map(([a, b]) => `<option value="${a}" ${a == v ? 'selected' : ''}>${b}</option>`).join('')}</select>`, dn = d => d == n.d ? T('today', 'hari ini') : d == n.d + DAY ? T('tomorrow', 'esok') : d < n.d + 7 * DAY ? fd(d, { weekday: 'long' }) : fd(d, { weekday: 'short', day: 'numeric', month: 'short' });
   const ppl = Array.from({ length: 20 }, (_, i) => [i + 1, i + 1]), up = s => s[0].toUpperCase() + s.slice(1);
   $('q').innerHTML = `${T('A table for ', 'Meja untuk ')}${sel('ag', 'g', T('Guests', 'Tetamu'), ppl, A1.g)}${T('', ' orang')} ${sel('ad', 'd', T('Day', 'Hari'), days.map(d => [d, dn(d)]), A1.d)}${T(' at ', ' jam ')}<span>${sel('at', 't', T('Time', 'Masa'), ts.map(t => [t, fm(t)]), A1.t)}?</span>`;
-  $('qbs').innerHTML = [[T('People', 'Orang'), sel('bg', 'g', T('People', 'Orang'), ppl, A1.g)], [T('Day', 'Hari'), sel('bd', 'd', T('Day', 'Hari'), days.map(d => [d, up(dn(d))]), A1.d)], [T('Time', 'Masa'), sel('bt', 't', T('Time', 'Masa'), ts.map(t => [t, fm(t)]), A1.t)]].map(([l, s]) => `<label><span>${l}</span>${s}</label>`).join('');
-  if ($('walk').hidden) return; const r = document.createElement('span'); r.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; $('q').append(r); A('select', $('q')).forEach(s => { r.textContent = s.selectedOptions[0].text; s.style.width = Math.ceil(r.getBoundingClientRect().width) + 4 + 'px' }); r.remove();
+  if ($('qbs')) { $('qbs').innerHTML = [[T('People', 'Orang'), sel('bg', 'g', T('People', 'Orang'), ppl, A1.g)], [T('Day', 'Hari'), sel('bd', 'd', T('Day', 'Hari'), days.map(d => [d, up(dn(d))]), A1.d)], [T('Time', 'Masa'), sel('bt', 't', T('Time', 'Masa'), ts.map(t => [t, fm(t)]), A1.t)]].map(([l, s]) => `<label><span>${l}</span>${s}</label>`).join(''); $('qw').textContent = long(A1.d) + ', ' + fm(A1.t) }
+  const r = document.createElement('span'); r.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; $('q').append(r); A('select', $('q')).forEach(s => { r.textContent = s.selectedOptions[0].text; s.style.width = Math.ceil(r.getBoundingClientRect().width) + 4 + 'px' }); r.remove();
 }
-$('q').onchange = $('qbs').onchange = e => { A1[e.target.dataset.k] = +e.target.value; const id = e.target.id; ask(); $(id).focus({ preventScroll: true }) };
+$('q').onchange = e => { A1[e.target.dataset.k] = +e.target.value; const id = e.target.id; ask(); $(id).focus({ preventScroll: true }) };
+$('quick').onchange = e => { if (e.target.dataset.k) $('q').onchange(e) };
 /* the last step: a name, then WhatsApp */
 let qn = '';
 const useAsk = () => { S.g = A1.g; S.d = A1.d; S.t = A1.t; if (ram(S.d)) S.occ = 'iftar'; else if (S.occ == 'iftar') S.occ = ''; pg = null; save() };
-function quick() {
+function quick(focused) {
   ask(); const d = $('quick'), k = count();
-  d.innerHTML = `<div class="sx"><button data-x aria-label="${T('Close', 'Tutup')}">×</button></div><form class="ob" novalidate><h2>${T(`Table for ${A1.g}`, `Meja untuk ${A1.g}`)}</h2><p class="lead">${long(A1.d)}, ${fm(A1.t)}</p>${k ? `<p class="hint">${T(`Your ${k} saved dish${k > 1 ? 'es go' : ' goes'} in the message too.`, `${k} hidangan pilihan anda turut dihantar.`)}</p>` : ''}<label style="margin-top:22px">${T('Your name', 'Nama anda')}<input id="qn" autocomplete="name" maxlength="60" value="${esc(qn)}"></label><label>${T('Birthday, baby chair, allergies? (optional)', 'Hari jadi, kerusi bayi, alahan? (pilihan)')}<input id="qo" maxlength="160"></label><p class="err" id="qe" role="alert"></p><button class="btn big full">${T('Send it on WhatsApp', 'Hantar di WhatsApp')}</button><p class="hint">${T('The café replies there to confirm. ', 'Kafe akan membalas di sana untuk mengesahkan. ')}<a href="#book" id="qf">${T('Pick another date', 'Pilih tarikh lain')}</a></p></form>`;
-  d.showModal(); $('qn').focus();
+  d.innerHTML = `<div class="sx"><button data-x aria-label="${T('Close', 'Tutup')}">×</button></div><form class="ob" novalidate><h2>${T('Book a table', 'Tempah meja')}</h2><p class="lead" id="qw"></p><div class="qb"><div id="qbs"></div></div>${k ? `<p class="hint">${T(`Your ${k} saved dish${k > 1 ? 'es go' : ' goes'} in the message too.`, `${k} hidangan pilihan anda turut dihantar.`)}</p>` : ''}<label style="margin-top:22px">${T('Your name', 'Nama anda')}<input id="qn" autocomplete="name" maxlength="60" value="${esc(qn)}"></label><label>${T('Birthday, baby chair, allergies? (optional)', 'Hari jadi, kerusi bayi, alahan? (pilihan)')}<input id="qo" maxlength="160"></label><p class="err" id="qe" role="alert"></p><button class="btn big full">${T('Send it on WhatsApp', 'Hantar di WhatsApp')}</button><p class="hint">${T('The café replies there to confirm. ', 'Kafe akan membalas di sana untuk mengesahkan. ')}<a href="#book" id="qf">${T('Pick another date', 'Pilih tarikh lain')}</a></p></form>`;
+  ask(); d.showModal(); focused ? $('qn').focus() : $('bg').focus();
   $('qn').oninput = () => { qn = $('qn').value.trim(); $('qe').textContent = ''; $('qn').removeAttribute('aria-invalid') };
   $('qf').onclick = useAsk;
   d.querySelector('form').onsubmit = e => { e.preventDefault(); if (!times(A1.d).includes(A1.t)) { d.close(); ask(); return toast(T('That time has just passed. Please choose another.', 'Masa itu baru sahaja berlalu. Sila pilih yang lain.')) } if (!qn) { $('qe').textContent = T('Please add your name.', 'Sila isi nama anda.'); $('qn').setAttribute('aria-invalid', 'true'); return $('qn').focus() } const o = $('qo').value.trim(); useAsk(); S.occ = ram(S.d) ? 'iftar' : ''; S.chg = 0; if (count()) S.eat = 1; sendBook(qn, o); d.close(); location.hash = 'book' };
 }
 $('quick').onclick = e => { if (e.target == $('quick') || e.target.closest('[data-x]')) $('quick').close() };
-$('yes').onclick = quick; $('qb').onsubmit = e => { e.preventDefault(); quick() };
+$('yes').onclick = () => quick(1); $('bookb').onclick = () => quick(0);
 
 /* ---------- talk to the café: common questions, already typed ---------- */
 const QS = [['Do you have a table right now?', 'Ada meja kosong sekarang?'], ['Where can I park?', 'Di mana boleh letak kereta?'], ['Can we celebrate a birthday there?', 'Boleh sambut hari jadi di sana?'], ['What cakes do you have today?', 'Kek apa yang ada hari ini?']];
@@ -360,6 +369,6 @@ addEventListener('scroll', frame, { passive: true });
 let vw0 = innerWidth; addEventListener('resize', () => { frame(); if (innerWidth != vw0) { const was = one; vw0 = innerWidth; pick(star, 1); if (was != (innerWidth <= 860)) { at = 0; book() } } });
 addEventListener('storage', e => { if (e.key == KEY) { load(); menu(); books(); mine(); tray() } });
 history.scrollRestoration = 'manual';
-{ const o = new URLSearchParams(location.search).get('opening'); if (o) S.v = o == '2' ? 1 : 0 } document.documentElement.classList.toggle('still', still);
-lang(S.l ? 1 : 0); view(S.v ? 1 : 0); route(); setInterval(now, 3e4); document.fonts?.ready.then(ask);
+document.documentElement.classList.toggle('still', still);
+lang(S.l ? 1 : 0); route(); walkInit(); setInterval(now, 3e4); document.fonts?.ready.then(ask);
 }

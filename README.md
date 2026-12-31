@@ -6,7 +6,7 @@ A website concept by Panthera for The Table Specialty Coffee, George Town, Penan
 - `js/site.js`: how the page works.
 - `css/site.css`: how it looks.
 
-V1 and V2 at the top switch between two openings. Add `?opening=2` to the link to start on V2. The switch and the demo line come off before launch.
+The home page opens on the shopfront: evening falls, the lamps come on, the doors open, and dishes land on the red table. It plays as you scroll or tap Come in.
 
 Bookings and catering requests open WhatsApp with the message ready. Food ordering is built but switched off (`ORDERING` in `js/data.js`).
 
