@@ -46,7 +46,7 @@ function now() {
 const AR = 2304 / 2448, DR = { x: 951 / 2304, y: 567 / 2448, w: 938 / 2304, h: 1173 / 2448 }, UD = 1389 / 2304, VD = 1072 / 2448; // where the door sits in the photo
 const HOLE = [[236, 106], [637, 118], [640, 880], [450, 902], [284, 926], [284, 772], [236, 772], [236, 560], [243, 520], [259, 516], [260, 500], [252, 478], [236, 472]];
 const LAMPS = [[.2, .1, [[1019, 262], [1502, 252], [1505, 398], [1023, 404]]], [.38, .1, [[460, 634], [1016, 656], [1022, 1297], [468, 1332]]], [.54, .1, HOLE.map(([a, b]) => [a + 951, b + 567])]]; // sign, window, door, in photo pixels
-let W = {}, ready = 0, dusk = 0, going = 0, ajar = 0, last0 = '', auto = 0;
+let W = {}, ready = 0, dusk = 0, ajar = 0, last0 = '';
 const io = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, sm = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) };
 const isNight = () => { const h = myt().m / 60; return h >= 19 || h < 7 };
 const img = f => new Promise((ok, no) => { const i = new Image(); i.onload = () => (window.createImageBitmap ? createImageBitmap(i) : Promise.resolve(i)).catch(() => i).then(ok); i.onerror = no; i.src = `img/${f}.webp` });
@@ -54,16 +54,32 @@ async function walkInit() {
   dusk = isNight() ? 1 : 0; document.documentElement.classList.toggle('still', still);
   const m = innerWidth <= 860 ? '-m' : '', get = async t => { const r = await Promise.all([img('shop' + t + m), img('door' + t), img('leaf-l' + t), img('leaf-r' + t)]); return { shop: r[0], door: r[1], l: r[2], r: r[3] } };
   if (!$('poster').complete) await new Promise(r => $('poster').onload = $('poster').onerror = r); // the photo and headline come first, the film loads after
-  try { const a = dusk ? '-n' : '', b = dusk ? '' : '-n'; const [x, ...f] = await Promise.all([get(a), ...['t0', 't1', 't2', 't3', 't9'].map(img)]); W[dusk ? 'n' : 'd'] = x; W.in = f; ready = 1; $('stage').classList.add('live'); if (still) { P = 1; arrive(); walk(1); return } walk(1); ready2 = get(b).then(r => { W[dusk ? 'd' : 'n'] = r; ready = 2 }); await ready2; if (!film) play() } catch { document.documentElement.classList.add('still') }
+  try { const a = dusk ? '-n' : '', b = dusk ? '' : '-n'; const [x, ...f] = await Promise.all([get(a), ...['t0', 't1', 't2', 't3', 't9'].map(img)]); W[dusk ? 'n' : 'd'] = x; W.in = f; ready = 1; $('stage').classList.add('live'); if (still) { dusk = 0; walk(1); return } walk(1); if (want) come(); await get(b).then(r => { W[dusk ? 'd' : 'n'] = r; ready = 2 }); walk(1); evening() } catch { document.documentElement.classList.add('still') }
 }
-let P = 0, ready2, film = 0; // P is how far you have walked, 0 on the street to 1 at the table
-const evening = () => new Promise(ok => { if (dusk >= 1) return ok(); const t0 = performance.now(), me = film; going = 1; const f = t => { if (me != film) return ok(); dusk = clamp((t - t0) / 2700); walk(1); if (dusk < 1) requestAnimationFrame(f); else { going = 0; ok() } }; requestAnimationFrame(f) });
+/* you walk in by scrolling, or by tapping Come in, which scrolls for you. Nothing walks in on its own */
+let P = 0, goal = 0, chase = 0, trip = 0, want = 0, seat = 0, eve = 0; // P is how far you have walked, 0 on the street to 1 at the table
 const nap = ms => new Promise(r => setTimeout(r, ms));
-const enter = () => new Promise(ok => { const t0 = performance.now(), me = film, a = P; const f = t => { if (me != film) return ok(); const k = clamp((t - t0) / 5200); P = mix(a, 1, io(k)); walk(); if (k < 1) requestAnimationFrame(f); else { arrive(); ok() } }; requestAnimationFrame(f) });
-function arrive(v = 1) { $('stage').classList.toggle('seated', !!v); $('come').hidden = !!v; $('seem').hidden = !v; $('again').hidden = !v || still }
-async function play(now) { // evening falls, the lamps come on, the doors open and you walk in
-  const me = ++film; if (!now) { await nap(700); if (me != film) return; await evening(); if (me != film) return; peek(1.6); await nap(850); if (me != film) return } else { dusk = W.n ? 1 : 0; going = 0 }
-  await enter();
+const track = () => $('walk').offsetHeight - $('stage').offsetHeight, top0 = () => scrollY + $('walk').getBoundingClientRect().top;
+const prog = () => still ? 1 : track() > 0 ? clamp(-$('walk').getBoundingClientRect().top / track() / .94) : 0;
+function follow() { // the picture follows the scroll smoothly, even with a clicky mouse wheel
+  goal = prog(); if (chase || P === goal) return; chase = 1;
+  const f = () => { const d = goal - P; P = Math.abs(d) < .0012 ? goal : P + d * .2; walk(); if (P !== goal) requestAnimationFrame(f); else chase = 0 }; requestAnimationFrame(f);
+}
+async function evening() { // evening falls and the lamps come on while you stand outside
+  const me = ++eve; if (dusk < 1) { await nap(600); if (me != eve) return; const t0 = performance.now(), a = dusk; await new Promise(ok => { const f = t => { if (me != eve) return ok(); dusk = Math.max(dusk, clamp(a + (t - t0) / 2700)); walk(1); dusk < 1 ? requestAnimationFrame(f) : ok() }; requestAnimationFrame(f) }) }
+  if (me == eve && P < .3) peek(1.6);
+}
+function come() {
+  if (still) return; if (!ready) { want = 1; return } want = 0; if (trip || goal > .96) return;
+  const me = trip = performance.now(), y0 = scrollY, y1 = top0() + track() * .97, ms = 1200 + 4300 * (1 - goal); let t0 = 0;
+  const f = t => { if (trip != me) return; t0 = t0 || t; const k = clamp((t - t0) / ms); scrollTo({ top: mix(y0, y1, io(k)), behavior: 'instant' }); if (k < 1) requestAnimationFrame(f); else trip = 0 }; requestAnimationFrame(f);
+}
+['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, () => trip = 0, { passive: true })); // the visitor always wins
+function scenery() { // what the words and buttons do on the way in
+  const on = P > .55, a = clamp(1 - sm(P, .05, .17) + sm(P, .86, .97)), d = $('dock');
+  if (on != seat) { seat = on; $('stage').classList.toggle('seated', on); const had = document.activeElement == $('come'); $('come').hidden = on; $('seem').hidden = !on; if (had && on) $('seem').dataset.f = 1 }
+  d.style.opacity = $('shade').style.opacity = a; d.inert = a < .3; if (a > .9 && $('seem').dataset.f) { delete $('seem').dataset.f; $('seem').focus({ preventScroll: true }) }
+  $('cue').style.opacity = 1 - sm(P, .01, .06); $('cue').style.visibility = P > .06 || still ? 'hidden' : ''; $('skip').hidden = still || P > .9; $('again').hidden = still || P <= .9;
 }
 // draw only the part of a photo that is on screen: much lighter when zoomed in
 function part(c, im, x, y, w, h, vw, vh) {
@@ -79,24 +95,24 @@ const DISH = [[.3184, .3811, .4383, 370 / 625], [0, .5466, .4797, 555 / 684], [.
 function room(c, vw, vh, wide, p, op, dock) { // his red table: empty when you walk in, set one dish at a time
   const [f, ...D] = W.in, full = D.pop(), ar = f.height / f.width, e = sm(p, .56, .84);
   const m = Math.max(vw / f.width, vh / f.height) * mix(1.22, 1, io(clamp((p - .38) / .62))), cw = f.width * m, ch = f.height * m;
-  const Fw = wide ? Math.max(vw * .62, Math.min(vw * .74, vh * 1.36)) : clamp((dock - 64) / .585, vw, vw * 1.14), Fh = Fw * ar, Fx = wide ? vw - Fw : (vw - Fw) * .5, Fy = wide ? vh - Fh * .985 : dock + 8 - Fh * .94;
+  const back = sm(p, .85, .97), Fw = wide ? Math.max(vw * .62, Math.min(vw * .74, vh * 1.36)) : mix(vw * 1.42, clamp((dock - 64) / .585, vw, vw * 1.14), back), Fh = Fw * ar, Fx = wide ? vw - Fw : (vw - Fw) * .5, Fy = wide ? vh - Fh * .985 : mix(vh * .52 - Fh * .645, dock + 8 - Fh * .94, back); // on a phone: close to the food first, then back a step to make room for the buttons
   const w = mix(cw, Fw, e), h = w * ar, x = mix((vw - cw) * (wide ? .62 : .66), Fx, e), y = mix((vh - ch) * mix(.2, .5, sm(p, .3, .7)), Fy, e);
   c.fillStyle = '#17110e'; c.fillRect(0, 0, vw, vh); if (y + h < vh) { c.fillStyle = '#c9452b'; c.fillRect(0, y + h - 1, vw, vh) }
   part(c, f, x, y, w, h, vw, vh);
   c.save(); c.beginPath(); c.rect(Math.max(0, x), 0, vw, vh); c.clip();
   D.forEach((im, i) => { const k = clamp((p - (.68 + i * .075)) / .09); if (k <= 0) return; const q = 1 - (1 - k) ** 3, [a, b, s, r] = DISH[i], dw = w * s, dh = dw * r, S = mix(1.16, 1, q), cx = x + w * a + dw / 2, cy = y + h * b + dh / 2;
-    c.globalAlpha = q * .38; c.fillStyle = '#3d0a04'; c.beginPath(); c.ellipse(cx, cy + dh * .1, dw * .5, dh * .47, 0, 0, 7); c.fill(); c.globalAlpha = Math.min(1, k * 3); c.drawImage(im, cx - dw * S / 2, cy - dh * S / 2 - (1 - q) * h * .2, dw * S, dh * S); c.globalAlpha = 1 }); c.restore();
+    { c.save(); c.translate(cx, cy + dh * .14); c.scale(1, dh / dw); const g = c.createRadialGradient(0, 0, dw * .36, 0, 0, dw * .56); g.addColorStop(0, 'rgba(61,10,4,.5)'); g.addColorStop(1, 'rgba(61,10,4,0)'); c.globalAlpha = q; c.fillStyle = g; c.fillRect(-dw * .6, -dw * .6, dw * 1.2, dw * 1.2); c.restore() } c.globalAlpha = Math.min(1, k * 3); c.drawImage(im, cx - dw * S / 2, cy - dh * S / 2 - (1 - q) * h * .2, dw * S, dh * S); c.globalAlpha = 1 }); c.restore();
   { const k = sm(p, .915, .96); if (k > 0) { c.globalAlpha = k; part(c, full, x, y, w, h, vw, vh); c.globalAlpha = 1 } }
   if (e > 0) { const al = clamp((wide ? x : y) / 50), fade = (x0, y0, x1, y1, X, Y, w, h) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(23,17,14,${al})`); g.addColorStop(1, 'rgba(23,17,14,0)'); c.fillStyle = g; c.fillRect(X, Y, w, h) }; if (wide) fade(x, 0, x + w * .34, 0, x - 1, 0, w * .34 + 1, vh); else fade(0, Math.max(0, y), 0, y + h * .3, 0, Math.max(0, y) - 1, vw, y + h * .3 - Math.max(0, y) + 1) }
   const w0 = 1 - sm(op, .12, .75); if (w0 > 0) { const g = c.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, `rgba(58,30,14,${.92 * w0})`); g.addColorStop(.42, `rgba(236,160,86,${.86 * w0})`); g.addColorStop(1, `rgba(74,34,16,${.9 * w0})`); c.fillStyle = g; c.fillRect(0, 0, vw, vh) } // warm lamplight before your eyes adjust
 }
 function walk(force) {
-  if ($('home').hidden) return; const root = document.documentElement, st = $('stage'), vw = st.clientWidth, vh = st.clientHeight, p = P, over = $('walk').getBoundingClientRect().bottom;
-  root.classList.toggle('intro', over > 70); if (over < 0) return;
+  if ($('home').hidden) return; const root = document.documentElement, st = $('stage'), vw = st.clientWidth, vh = st.clientHeight, p = P = still ? 1 : P, over = $('walk').getBoundingClientRect().bottom;
+  root.classList.toggle('intro', over > 70); scenery(); if (over < 0) return; if (P > 0 && W.n && !still) dusk = Math.max(dusk, clamp(P * 5));
   const key = [p, vw, vh, dusk, ajar].join(); if (!force && key === last0) return; last0 = key;
   const dock = $('hello').offsetTop;
   const wide = vw > 860, W0 = wide ? Math.max(vw, vh * AR) : Math.max(vw, Math.min(vw * 1.75, vh * AR)), H0 = W0 / AR, x0 = -(W0 - vw) * (wide ? .5 : .7), y0 = wide ? -(H0 - vh) * .1 : 0; // same framing as the poster picture
-  const tx = wide ? vw * .66 : vw / 2, ty = wide ? vh / 2 : Math.max(120, dock * .55);
+  const tx = wide ? vw * .66 : vw / 2, ty = wide ? vh / 2 : vh * .43;
   if (!$('doorway').dataset.k || $('doorway').dataset.k != vw + 'x' + vh) { const s = $('doorway').style; $('doorway').dataset.k = vw + 'x' + vh; s.left = x0 + W0 * (DR.x + DR.w * .25) + 'px'; s.top = y0 + H0 * (DR.y + DR.h * .09) + 'px'; s.width = W0 * DR.w * .435 + 'px'; s.height = Math.min(H0 * DR.h * .68, vh) + 'px' }
   if (!ready) return;
   const q = Math.min(devicePixelRatio || 1, wide ? 1.25 : 2), cv = $('cv'), c = cv.getContext('2d'); if (cv.width != Math.round(vw * q) || cv.height != Math.round(vh * q)) { cv.width = Math.round(vw * q); cv.height = Math.round(vh * q) }
@@ -107,22 +123,22 @@ function walk(force) {
   const inDoor = X + 262 * u < 0 && Y + 122 * uy < 0 && X + 634 * u > vw && Y + 876 * uy > vh;
   const scene = (A, a) => { c.globalAlpha = a; if (!inDoor) { part(c, A.shop, x, y, w, h, vw, vh); if (w > A.shop.width * 1.05) part(c, A.door, X, Y, 938 * u, 1173 * uy, vw, vh) } c.globalAlpha = 1 };
   if (dusk <= 0 || !W.n) scene(W.d || W.n, 1); else if (dusk >= 1 || !W.d) scene(W.n || W.d, 1);
-  else if (going < 0) { scene(W.n, 1); scene(W.d, sm(1 - dusk, 0, 1)) }
   else { scene(W.d, 1); c.globalCompositeOperation = 'multiply'; const g = sm(dusk, 0, .42), m = (a, b) => Math.round(mix(a, b, g)); c.fillStyle = `rgb(${m(255, 34)},${m(255, 38)},${m(255, 56)})`; c.fillRect(0, 0, vw, vh); c.globalCompositeOperation = 'source-over';
     LAMPS.forEach(([t, d, P], i) => { let a = sm(dusk, t, t + d); if (a <= 0) return; if (i < 2 && a < 1) a *= Math.sin(a * 23) > -.2 ? 1 : .25; c.save(); c.beginPath(); P.forEach(([a, b], k) => c[k ? 'lineTo' : 'moveTo'](x + a * w / 2304, y + b * h / 2448)); c.closePath(); c.clip(); scene(W.n, a); c.restore() }); scene(W.n, sm(dusk, .74, 1)) }
   if (op > 0) {
     if (dusk > 0) { const gx = X + 440 * u, gy = Y + 930 * uy, r = 760 * u, g = c.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, `rgba(255,176,92,${.5 * dusk * Math.min(1, op * 5)})`); g.addColorStop(1, 'rgba(255,150,70,0)'); c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(gx - r, gy - r, r * 2, r * 2); c.restore() } // warm light falls on the pavement
-    const A = dusk > .5 && W.n ? W.n : W.d || W.n; c.save(); c.beginPath(); HOLE.forEach(([a, d], i) => c[i ? 'lineTo' : 'moveTo'](X + a * u, Y + d * uy)); c.closePath(); if (z < 1) c.clip();
+    const A = dusk > .5 && W.n ? W.n : W.d || W.n; c.save(); c.beginPath(); const gr = sm(z, .945, .978) * 300; HOLE.forEach(([a, d], i) => c[i ? 'lineTo' : 'moveTo'](X + (a < 400 ? a - gr : a + gr) * u, Y + (d < 400 ? d - gr : d + gr) * uy)); c.closePath(); if (z < 1) c.clip(); // the doorway opens a touch faster than you walk, so the plant outside clears the picture
     room(c, vw, vh, wide, p, op, dock);
-    const th = op * 1.72; if (th < 1.56) { leaf(c, A.l, X + 232 * u, Y + 100 * uy, 220 * u, 832 * uy, 1, th, cy); leaf(c, A.r, X + 440 * u, Y + 100 * uy, 204 * u, 832 * uy, 0, th, cy) }
+    const th = op * 1.72; if (op < .9) { c.globalAlpha = 1 - sm(op, .74, .9); leaf(c, A.l, X + 232 * u, Y + 100 * uy, 220 * u, 832 * uy, 1, th, cy); leaf(c, A.r, X + 440 * u, Y + 100 * uy, 204 * u, 832 * uy, 0, th, cy) }
     c.restore();
   }
 }
-$('come').onclick = $('doorway').onclick = () => { if (ready < 2 || P > 0) return; play(1) };
-$('again').onclick = () => { film++; arrive(0); P = 0; dusk = 0; ajar = 0; walk(1); play() };
+$('come').onclick = $('doorway').onclick = $('cue').onclick = come;
+$('skip').onclick = () => { trip = 0; scrollTo({ top: top0() + $('walk').offsetHeight - 60, behavior: 'instant' }) };
+$('again').onclick = async () => { trip = 0; scrollTo({ top: 0, behavior: 'instant' }); P = goal = 0; dusk = 0; ajar = 0; pkTo = 0; walk(1); await evening(); await nap(500); if (P < .02) come() };
 let pkTo = 0, pkOn = 0;
 function peek(v) { pkTo = v; if (pkOn || still) return; pkOn = 1; const f = () => { ajar += (pkTo - ajar) * .07; if (Math.abs(pkTo - ajar) < .004) { ajar = pkTo; pkOn = 0 } walk(); if (pkOn) requestAnimationFrame(f) }; requestAnimationFrame(f) } // the doors open a little on their own once the lamps are on
-[$('doorway'), $('come')].forEach(b => { b.onpointerenter = e => e.pointerType == 'mouse' && peek(2.6); b.onpointerleave = () => P || peek(dusk > .9 ? 1.6 : 0) });
+[$('doorway'), $('come')].forEach(b => { b.onpointerenter = e => e.pointerType == 'mouse' && peek(2.6); b.onpointerleave = () => P > .05 || peek(dusk > .9 ? 1.6 : 0) });
 
 /* people, day and time: the only three things a booking needs */
 let A1 = null;
@@ -548,15 +564,17 @@ function route(e) {
   const h = location.hash.slice(1), p = PG.includes(h) ? h : 'home'; A('.page').forEach(s => s.hidden = s.id != p); A('dialog').forEach(d => d.open && d.close());
   A('.top a,.tabbar a').forEach(a => a.hash == '#' + (h == 'story' ? 'story' : p) || (a.closest('.tabbar') && a.hash == '#' + p) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (p == 'book') { mine(); books() } if (p != 'home') document.documentElement.classList.remove('intro', 'outside'); if (p == 'home') { ask(); pick(star, 1) } tray(); $('tray').classList.remove('bump');
-  if (h == 'story' || h == 'spin') $(h).scrollIntoView(); else if (e) { scrollTo(0, 0); $(p).querySelector('h1')?.focus({ preventScroll: true }) } spy(); walk(1);
+  if (h == 'story' || h == 'spin') $(h).scrollIntoView(); else if (e) { scrollTo(0, 0); $(p).querySelector('h1')?.focus({ preventScroll: true }) } spy(); if (p == 'home') P = goal = prog(); trip = 0; walk(1);
 }
 addEventListener('hashchange', route);
 A('a[href="#story"]').forEach(a => a.addEventListener('click', () => { if (location.hash == '#story') $('story').scrollIntoView({ behavior: still ? 'instant' : 'smooth' }) }));
-let tick = 0; const frame = () => { if (!tick) { tick = 1; requestAnimationFrame(() => { tick = 0; walk(); spy() }) } };
+let tick = 0; const frame = () => { if (!tick) { tick = 1; requestAnimationFrame(() => { tick = 0; if (!$('home').hidden) follow(); walk(); spy() }) } };
 addEventListener('scroll', frame, { passive: true });
 let vw0 = innerWidth; addEventListener('resize', () => { frame(); if (innerWidth != vw0) { live(); const was = one; vw0 = innerWidth; pick(star, 1); if (was != (innerWidth <= 860)) { at = 0; book() } } });
 addEventListener('storage', e => { if (e.key == KEY) { load(); menu(); books(); mine(); tray() } });
 history.scrollRestoration = 'manual';
 document.documentElement.classList.toggle('still', still);
-lang(S.l ? 1 : 0); route(); walkInit(); setInterval(now, 3e4); document.fonts?.ready.then(ask);
+// every visit starts at the front door, whatever page the link or the last refresh was on. Only a guest coming back from WhatsApp straight after booking keeps their ticket
+if (location.hash && !(location.hash == '#book' && S.req[0]?.k == 'book' && Date.now() - S.req[0].id < 6e5)) history.replaceState(null, '', location.pathname + location.search);
+lang(S.l ? 1 : 0); route(); scrollTo(0, 0); walkInit(); setInterval(now, 3e4); document.fonts?.ready.then(ask);
 }

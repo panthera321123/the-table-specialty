@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:8;background:#fff;height:var(--hh)}header .
 .notice{background:#ffd98a;font-weight:650;text-align:center;padding:10px 16px;font-size:16px}
 .tabbar{display:none}
 /* the intro */
-.walk{height:100svh;margin-top:calc(var(--hh)*-1);background:#0b0a09}.stage{position:relative;height:100svh;overflow:hidden;color:#fff;background:#0b0a09}
+.walk{height:250svh;margin-top:calc(var(--hh)*-1);background:#0b0a09}.stage{position:sticky;top:0;height:100svh;overflow:hidden;color:#fff;background:#0b0a09}
 .poster,.stage canvas,.shade{position:absolute;inset:0;width:100%;height:100%}.poster{object-fit:cover;object-position:50% 10%;max-width:none}.live .poster{visibility:hidden}
 .shade{pointer-events:none;background:linear-gradient(to top,#0a0807f2,#0a0807b8 18%,#0a080740 36%,#0a080700 54%),linear-gradient(#0a080780,#0a080700 18%)}
 .doorway{position:absolute}.doorway:focus-visible{outline-color:#fff}
@@ -186,3 +186,10 @@ footer{padding-bottom:44px}.acts .btn{flex:1 1 auto}}
 @media(max-height:430px){.lt>p{display:none}.lt{padding-bottom:10px}}
 @media(prefers-reduced-motion:reduce){.lt.up,.lt.thud,.land .tent,.land em{animation:none}}
 @media print{.lt,.botb{display:none!important}}
+/* ---------- the walk in: by scroll or by tap ---------- */
+.still .walk{height:100svh}
+.cue{position:absolute;left:66%;bottom:clamp(58px,8vh,84px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px 0 20px;border-radius:24px;background:#fff;color:var(--ink);font-weight:750;white-space:nowrap;box-shadow:0 8px 24px #0008;pointer-events:auto}.cue svg{width:20px;height:20px;fill:none;stroke:var(--table);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;animation:cue 1.5s infinite}@keyframes cue{0%,to{transform:translateY(-3px)}50%{transform:translateY(4px)}}.stage:not(.live) .cue{opacity:0!important}
+@media(max-width:860px){.cue{left:50%;bottom:calc(100% + 10px);min-height:44px;font-size:16px}}
+@media(max-width:860px) and (max-height:720px){.cue{left:0;transform:none;min-height:40px;font-size:15px;padding:0 12px 0 14px;bottom:calc(100% + 4px)}}
+@media(min-width:560px) and (max-width:860px){.dock{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}.dock>*{grid-column:1/-1}.dock .two2{grid-column:1}.dock .askbar{grid-column:2;margin-top:12px}.dock .askbar input{height:auto}.hello .where{max-width:none}}
+@media(prefers-reduced-motion:reduce){.cue svg{animation:none}}
