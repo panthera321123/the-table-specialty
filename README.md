@@ -10,6 +10,8 @@ The first screen has booking, contact and an ask box, with a short film behind i
 
 The assistant (in `js/site.js`) answers from the facts in `js/data.js` and books tables in the chat. It is rule-based, runs in the visitor's browser, and has no server or running cost. It is not a language model.
 
+On the menu, tapped dishes land on a red table at the bottom of the screen, with Undo. After a booking is sent, a sign with the guest's name lands on their ticket. It says Requested, because only the café can confirm.
+
 Bookings and catering requests open WhatsApp with the message ready. Food ordering is built but switched off (`ORDERING` in `js/data.js`).
 
 Photos belong to their owners.

@@ -14,7 +14,7 @@ load();
 const T = (a, b) => S.l ? b : a;
 const wa = (t, to = CAFE_WA) => `https://wa.me/${to}?text=` + encodeURIComponent(t);
 const go = u => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove() };
-let tt; const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2400) };
+let tt; const toast = (t, u) => { const e = $('toast'); e.textContent = t; e.classList.toggle('un', !!u); if (u) { const b = document.createElement('button'); b.textContent = T('Undo', 'Batal'); b.onclick = undo; e.append(' ', b) } e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), u ? 5200 : 2400) };
 
 /* ---------- menu ---------- */
 const IT = {}; MENU.forEach(c => c.items.forEach(([id, en, ms, e, m, x]) => IT[id] = { id, cat: c.id, en, ms: ms || en, e, m, ...x }));
@@ -166,7 +166,7 @@ $('talk').onclick = e => { if (e.target == $('talk') || e.target.closest('[data-
   $('rt').onpointermove = e => { if (!drag) return; let d = a(e) - drag.a; d = ((d + 540) % 360) - 180; const n = performance.now(); ang += d; v = mix(v, d / Math.max(1, n - lt) * 16, .5); drag.a = a(e); lt = n; draw() };
   $('rt').onpointerup = $('rt').onpointercancel = () => { if (!drag) return; drag = null; v = clamp(v, -26, 26); Math.abs(v) > 1.5 && !still ? roll() : settle() };
   $('spgo').onclick = () => { if (run) return; if (still) { ang -= st * (1 + Math.floor(Math.random() * (N - 1))); return settle() } v = 15 + Math.random() * 9; roll() };
-  $('huba').onclick = () => { if (run) return; const i = IT[SPIN[at()]]; if (!ORDERING && S.cart[i.id]) return picks(); add(i.id); toast(nm(i) + SAVED()) } }
+  $('huba').onclick = () => { if (run) return; const i = IT[SPIN[at()]]; if (!ORDERING && S.cart[i.id]) return picks(); hold(); add(i.id); toast(nm(i) + SAVED(), 1) } }
 
 const SAVED = () => ORDERING ? T(' is on your table.', ' ada di meja anda.') : T(' is saved for your visit.', ' disimpan untuk lawatan anda.');
 
@@ -223,10 +223,41 @@ function menu() {
 function spy() { if ($('menu').hidden) return; const y = innerHeight * .4; let c = $('mlist').firstElementChild?.id.slice(2); A('#mlist section').forEach(s => { if (s.getBoundingClientRect().top < y) c = s.id.slice(2) }); A('#tabs button').forEach(b => { const on = b.dataset.c == c, was = b.hasAttribute('aria-current'); if (on && !was) { b.setAttribute('aria-current', 'true'); $('tabs').scrollTo({ left: b.offsetLeft - 20, behavior: still ? 'instant' : 'smooth' }) } else if (!on) b.removeAttribute('aria-current') }) }
 $('ms').oninput = menu;
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) $('m-' + b.dataset.c).scrollIntoView({ behavior: still ? 'instant' : 'smooth' }) };
-function add(id, n = 1) { if (sold(IT[id])) return toast(T('Sold out today, sorry.', 'Maaf, habis hari ini.')); S.cart[id] = clamp((S.cart[id] || 0) + n, 0, ORDERING ? 20 : 1); if (!ORDERING && n > 0) S.eat = 1; if (!S.cart[id]) { delete S.cart[id]; delete S.memo[id] } last = n > 0 ? id : ''; changed() }
-let last = '';
-function changed() { save(); A('.pl').forEach(b => { const i = IT[b.dataset.add]; if (i) b.outerHTML = plus(i) }); tray(); if ($('order').open) ORDERING ? order() : picks(); slab() }
-function tray() { const n = count(); $('tray').hidden = !n || (!$('book').hidden && !!S.eat); document.body.classList.toggle('saved', !$('tray').hidden); $('trayn').textContent = n; $('trayt').textContent = ORDERING ? T('Your table', 'Meja anda') : T('Saved for your visit', 'Disimpan untuk lawatan'); $('tray').classList.remove('bump'); $('tray').offsetWidth; if (n) $('tray').classList.add('bump') }
+let last = '', off = '', was0 = '', from = null, ltT = 0;
+const hold = () => { was0 = JSON.stringify([S.cart, S.memo, S.eat]); off = '' };
+function undo() { if (!was0) return; [S.cart, S.memo, S.eat] = JSON.parse(was0); was0 = off = last = ''; from = null; $('toast').classList.remove('on'); changed() }
+function add(id, n = 1) { if (sold(IT[id])) return toast(T('Sold out today, sorry.', 'Maaf, habis hari ini.')); S.cart[id] = clamp((S.cart[id] || 0) + n, 0, ORDERING ? 20 : 1); if (!ORDERING && n > 0) S.eat = 1; if (!S.cart[id]) { delete S.cart[id]; delete S.memo[id] } last = n > 0 ? id : ''; off = n > 0 ? '' : id; changed() }
+function changed() { save(); const gone = off; const fo = document.activeElement?.dataset?.add; A('.pl').forEach(b => { const i = IT[b.dataset.add]; if (i) b.outerHTML = plus(i) }); if (fo) document.querySelector(`.pl[data-add="${fo}"]`)?.focus({ preventScroll: true }); tray(); if ($('order').open) ORDERING ? order() : picks(gone); slab() }
+function tray() { const n = count(); live(); $('tray').hidden = !n || !$('lt').hidden || (!$('book').hidden && !!S.eat); document.body.classList.toggle('saved', !$('tray').hidden); $('trayn').textContent = n; $('trayt').textContent = ORDERING ? T('Your table', 'Meja anda') : T('Saved for your visit', 'Disimpan untuk lawatan'); $('tray').classList.remove('bump'); $('tray').offsetWidth; if (n) $('tray').classList.add('bump') }
+
+/* the live table: tap a dish on the menu and it lands here. It takes the place of the tray on that page */
+const air = new Set(), short = i => nm(i).split(' ').slice(0, 2).join(' ');
+const dish1 = i => `<span class="lp ${air.has(i.id) ? 'air' : ''}" data-p="${i.id}">${i.i ? `<img src="img/d-${i.i}.webp" alt="">` : esc(short(i))}</span>`;
+function live() {
+  const e = $('lt'), I = items(), had = !e.hidden, on = !ORDERING && !$('menu').hidden && I.length > 0, f = from, id = last; from = null;
+  const gone = had && off && $('lts').querySelector(`[data-p="${off}"]`), gr = gone && gone.getBoundingClientRect();
+  e.hidden = !on; document.body.classList.toggle('lt-on', on);
+  if (!on) { if (had && off && !$('menu').hidden) toast(nm(IT[off]) + T(' is off your table.', ' dibuang dari meja.'), 1); return }
+  if (id && f && !still) air.add(id);
+  $('ltgo').textContent = T('Book with these', 'Tempah dengan ini');
+  const fit = Math.max(2, Math.floor(($('lts').clientWidth + 6) / (innerWidth <= 860 ? 48 : 56))), more = I.length > fit ? I.length - fit + 1 : 0; // as many plates as there is room for
+  $('lts').innerHTML = (more ? `<span class="lp more">+${more}</span>` : '') + I.slice(more).map(([i]) => dish1(i)).join(''); $('lts').setAttribute('aria-label', T(`See your ${I.length} saved dish${I.length > 1 ? 'es' : ''}`, `Lihat ${I.length} hidangan pilihan`));
+  const say = id || off, m = $('ltm'), sum = () => m.textContent = T(`${I.length} dish${I.length > 1 ? 'es' : ''} for your visit`, `${I.length} hidangan untuk lawatan anda`); clearTimeout(ltT);
+  if (say && was0) { m.innerHTML = `<span>${esc(nm(IT[say]))}${id ? T(' is on your table.', ' ada di meja anda.') : T(' is off your table.', ' dibuang dari meja.')}</span> <button id="ltu">${T('Undo', 'Batal')}</button>`; $('ltu').onclick = undo; ltT = setTimeout(sum, 6000) } else sum();
+  if (gr && !still) { const g = gone.cloneNode(true); g.className = 'lp fly'; g.style.cssText = `left:${gr.left}px;top:${gr.top}px`; document.body.append(g); g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-54px) scale(1.12)', opacity: 0 }], { duration: 320, easing: 'ease-out' }).finished.finally(() => g.remove()) }
+  if (id && f && !still) land(id, f);
+  if (!had && !still) { e.classList.remove('up'); e.offsetWidth; e.classList.add('up') }
+  last = off = '';
+}
+function land(id, f) { // from where it was tapped, over a small arc, onto the table
+  const at = () => $('lts').querySelector(`[data-p="${id}"]`), done = () => { air.delete(id); at()?.classList.remove('air') }, t = at(); if (!t) return done();
+  const r = t.getBoundingClientRect(); if (!r.width) return done();
+  const c = t.cloneNode(true); c.className = 'lp fly'; c.style.cssText = `left:${r.left}px;top:${r.top}px`; document.body.append(c);
+  const x = f.left + f.width / 2 - r.left - r.width / 2, y = f.top + f.height / 2 - r.top - r.height / 2, s = clamp(f.width / r.width, .7, 2.6);
+  c.animate([{ transform: `translate(${x}px,${y}px) scale(${s})`, opacity: .2 }, { transform: `translate(${x * .82}px,${y * .82 - 46}px) scale(${mix(s, 1.35, .4)})`, opacity: 1, offset: .32 }, { transform: 'translate(0,-16px) scale(1.16)', offset: .84 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.4,.1,.45,1)' }).finished.finally(() => { c.remove(); done(); const l = $('lt'); l.classList.remove('up', 'thud'); l.offsetWidth; l.classList.add('thud'); navigator.vibrate?.(8) });
+}
+$('lts').onclick = () => picks();
+$('ltgo').onclick = () => { S.eat = 1; save(); location.hash = 'book'; slab() };
 
 /* the table that sets itself, with the real dishes */
 function table(g, tag, fall) {
@@ -239,14 +270,14 @@ function table(g, tag, fall) {
 function item(id) {
   const i = IT[id], d = $('item'); let n = 1; d.classList.add('item');
   d.innerHTML = `<div class="sx"><button data-x aria-label="${T('Close', 'Tutup')}">×</button></div><img src="img/${i.i == 'nero' || i.i == 'lamb' || i.i == 'tomyum' || i.i == 'butter' ? i.i : 'd-' + i.i}.webp" width="900" height="900" alt="${esc(nm(i))}"><div class="ib"><h2>${nm(i)}</h2><p>${T(i.e, i.m)}</p><p class="price">${price(i) ? rm(price(i)) : `<a target="_blank" rel="noopener" href="${wa(T('Hi The Table! How much is the ', 'Hai The Table! Berapa harga ') + nm(i) + '?')}">${T('Ask the price on WhatsApp', 'Tanya harga di WhatsApp')}</a>`}</p>${sold(i) ? `<p><b>${T('Sold out today', 'Habis hari ini')}</b></p>` : !ORDERING ? `<div class="acts"><button class="btn full" id="ip">${S.cart[id] ? T('Remove it from my visit', 'Buang daripada lawatan saya') : T('Save it for my visit', 'Simpan untuk lawatan saya')}</button></div>` : `<label>${T('A note for the kitchen (optional)', 'Nota untuk dapur (pilihan)')}<input id="im" maxlength="80" value="${esc(S.memo[id] || '')}" placeholder="${i.d ? T('Less sweet, less ice', 'Kurang manis, kurang ais') : T('Less spicy, sauce on the side', 'Kurang pedas, sos asing')}"></label><div class="ibf"><div class="stp m"><button data-n="-1" aria-label="${T('Fewer', 'Kurang')}">−</button><output>1</output><button data-n="1" aria-label="${T('More', 'Lagi')}">+</button></div><button class="btn" id="ia">${T('Add to my table', 'Tambah ke meja saya')}</button></div>`}</div>`;
-  d.onclick = e => { const b = e.target.closest('button'); if (e.target == d || b?.hasAttribute('data-x')) return d.close(); if (b?.dataset.n) { n = clamp(n + +b.dataset.n, 1, 20); d.querySelector('output').textContent = n } if (b?.id == 'ip') { const on = S.cart[id]; add(id, on ? -1 : 1); d.close(); if (!on) toast(nm(i) + SAVED()) } if (b?.id == 'ia') { const v = $('im').value.trim(); if (v) S.memo[id] = v; else delete S.memo[id]; add(id, n); d.close(); toast(nm(i) + T(' is on your table.', ' ada di meja anda.')) } };
+  d.onclick = e => { const b = e.target.closest('button'); if (e.target == d || b?.hasAttribute('data-x')) return d.close(); if (b?.dataset.n) { n = clamp(n + +b.dataset.n, 1, 20); d.querySelector('output').textContent = n } if (b?.id == 'ip') { const on = S.cart[id]; hold(); if (!on) from = d.querySelector('img').getBoundingClientRect(); d.close(); add(id, on ? -1 : 1); if (!on && $('lt').hidden) toast(nm(i) + SAVED(), 1) } if (b?.id == 'ia') { const v = $('im').value.trim(); if (v) S.memo[id] = v; else delete S.memo[id]; add(id, n); d.close(); toast(nm(i) + T(' is on your table.', ' ada di meja anda.')) } };
   d.showModal();
 }
 
 /* dishes saved for the visit */
-function picks() {
+function picks(gone) {
   const d = $('order'), I = items(); if (!I.length) { if (d.open) d.close(); return }
-  d.innerHTML = `<div class="sx"><button data-x aria-label="${T('Close', 'Tutup')}">×</button></div><div class="ob"><h2>${T('For your visit', 'Untuk lawatan anda')}</h2>${table(0, '', last)}<ul class="ol">${I.map(([i]) => `<li><div><b>${nm(i)}</b>${price(i) ? `<small>${rm(price(i))}</small>` : ''}</div><button class="lk rmv" data-q="${i.id}" data-n="-1" aria-label="${T('Remove', 'Buang')} ${esc(nm(i))}">${T('Remove', 'Buang')}</button></li>`).join('')}</ul><p class="hint">${T("This isn't an order. The list goes in your booking message, so the café knows what you're coming for.", 'Ini bukan pesanan. Senarai ini masuk dalam mesej tempahan supaya kafe tahu pilihan anda.')}</p><div class="acts"><button class="btn big full" id="oeat">${T('Book a table with these', 'Tempah meja dengan ini')}</button></div></div>`;
+  d.innerHTML = `<div class="sx"><button data-x aria-label="${T('Close', 'Tutup')}">×</button></div><div class="ob"><h2>${T('For your visit', 'Untuk lawatan anda')}</h2>${table(0, '', last)}<ul class="ol">${I.map(([i]) => `<li><div><b>${nm(i)}</b>${price(i) ? `<small>${rm(price(i))}</small>` : ''}</div><button class="lk rmv" data-q="${i.id}" data-n="-1" aria-label="${T('Remove', 'Buang')} ${esc(nm(i))}">${T('Remove', 'Buang')}</button></li>`).join('')}</ul>${gone ? `<p class="unl" role="status">${esc(nm(IT[gone]))}${T(' is off your list.', ' dibuang dari senarai.')} <button id="oun">${T('Undo', 'Batal')}</button></p>` : ''}<p class="hint">${T("This isn't an order. The list goes in your booking message, so the café knows what you're coming for.", 'Ini bukan pesanan. Senarai ini masuk dalam mesej tempahan supaya kafe tahu pilihan anda.')}</p><div class="acts"><button class="btn big full" id="oeat">${T('Book a table with these', 'Tempah meja dengan ini')}</button></div></div>`;
   if (!d.open) d.showModal(); last = '';
 }
 /* the order: only used when ORDERING is on */
@@ -271,11 +302,11 @@ function order(first1) {
 $('order').addEventListener('input', e => { if (e.target.id == 'on') on = e.target.value.trim(); if (e.target.id == 'oo') oo = e.target.value.trim(); if ($('osum')) $('osum').textContent = orderText() });
 $('order').addEventListener('change', e => { if (e.target.id == 'opd') { pd = +e.target.value; order() } if (e.target.id == 'opt') { pt = +e.target.value; $('osum').textContent = orderText() } });
 $('order').onclick = e => { const b = e.target.closest('button'); if (e.target == $('order')) return $('order').close(); if (!b) return;
-  if (b.hasAttribute('data-x')) $('order').close(); else if (b.dataset.q) add(b.dataset.q, +b.dataset.n); else if (b.dataset.h) { how = b.dataset.h; order() }
+  if (b.hasAttribute('data-x')) $('order').close(); else if (b.id == 'oun') undo(); else if (b.dataset.q) { hold(); const id = b.dataset.q; add(id, +b.dataset.n); if (!count() && $('menu').hidden) toast(nm(IT[id]) + T(' is off your list.', ' dibuang dari senarai.'), 1) } else if (b.dataset.h) { how = b.dataset.h; order() }
   else if (b.id == 'oeat') { $('order').close(); S.eat = 1; save(); location.hash = 'book'; slab() }
   else if (b.id == 'osend') { if (!on) { $('oerr').textContent = T('Please add your name.', 'Sila isi nama anda.'); $('on').setAttribute('aria-invalid', 'true'); $('on').focus(); return } go(wa(orderText())); log({ k: 'order', name: on, d: pd, t: pt, text: list(), tot: totLine(), note: oo }); S.cart = {}; S.memo = {}; save(); $('order').close(); menu(); tray(); slab(); toast(T('Order ready in WhatsApp. Press send there.', 'Pesanan sedia di WhatsApp. Tekan hantar di sana.')) } };
 $('tray').onclick = () => ORDERING ? order() : picks();
-document.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b && !b.closest('.star')) return add(b.dataset.add, !ORDERING && S.cart[b.dataset.add] ? -1 : 1); if (b) { b.dataset.add.split(',').forEach(i => add(i)); toast(ORDERING ? T('On your table.', 'Ada di meja anda.') : T('Saved for your visit.', 'Disimpan untuk lawatan anda.')) } const i = e.target.closest('[data-item]'); if (i) item(i.dataset.item) });
+document.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) hold(); if (b && !b.closest('.star')) { const on = !ORDERING && S.cart[b.dataset.add]; from = on ? null : (b.closest('.card,.row')?.querySelector('img') || b).getBoundingClientRect(); return add(b.dataset.add, on ? -1 : 1) } if (b) { b.dataset.add.split(',').forEach(i => add(i)); toast(ORDERING ? T('On your table.', 'Ada di meja anda.') : T('Saved for your visit.', 'Disimpan untuk lawatan anda.'), 1) } const i = e.target.closest('[data-item]'); if (i) item(i.dataset.item) });
 
 /* ---------- booking ---------- */
 const OCC = [['', 'Just eating', 'Makan biasa'], ['bday', 'Birthday', 'Hari jadi'], ['fam', 'Family meal', 'Makan keluarga'], ['work', 'Work meeting', 'Mesyuarat'], ['iftar', 'Iftar', 'Iftar']];
@@ -309,16 +340,22 @@ $('fn').oninput = $('fo').oninput = () => { $('fn').removeAttribute('aria-invali
 $('f').onsubmit = e => { e.preventDefault(); const t = S.t; books(); if (!S.t) { $('err').textContent = t ? T('That time has just passed. Please choose another.', 'Masa itu baru sahaja berlalu. Sila pilih yang lain.') : T('Please choose a time.', 'Sila pilih masa.'); $('tl').focus(); $('tl').scrollIntoView({ block: 'center' }); return }
   const name = $('fn').value.trim(); if (!name) { $('err').textContent = T('Please add your name.', 'Sila isi nama anda.'); $('fn').setAttribute('aria-invalid', 'true'); $('fn').focus(); return }
   sendBook(name, $('fo').value.trim()); $('mine').scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' }) };
-function sendBook(name, note) { go(wa(bookText(name, note))); const old = S.req.find(r => r.id == S.chg); if (old) old.st = 'cancelled'; log({ k: 'book', name, d: S.d, t: S.t, g: S.g, occ: S.occ, note, text: pre() ? list() : '' }); if (S.eat) { S.cart = {}; S.memo = {}; S.eat = 0; menu(); tray() } S.t = 0; S.chg = 0; S.occ = ''; $('fo').value = ''; books(); mine(); toast(T('Booking ready in WhatsApp. Press send there.', 'Tempahan sedia di WhatsApp. Tekan hantar di sana.')) }
+function sendBook(name, note) { go(wa(bookText(name, note))); const old = S.req.find(r => r.id == S.chg); if (old) old.st = 'cancelled'; signNew = 1; log({ k: 'book', name, d: S.d, t: S.t, g: S.g, occ: S.occ, note, text: pre() ? list() : '' }); if (S.eat) { S.cart = {}; S.memo = {}; S.eat = 0; menu(); tray() } S.t = 0; S.chg = 0; S.occ = ''; $('fo').value = ''; books(); mine(); toast(T('Booking ready in WhatsApp. Press send there.', 'Tempahan sedia di WhatsApp. Tekan hantar di sana.')) }
 
 /* ---------- the guest's own requests, kept on their phone ---------- */
 const log = r => { S.req.unshift({ id: Date.now(), st: 'sent', ...r }); S.req = S.req.slice(0, 30); save() };
 const STAT = { sent: ['Waiting for the café', 'Menunggu kafe'], confirmed: ['Confirmed', 'Disahkan'], declined: ["The café can't do this one", 'Kafe tidak dapat menerima'], cancelled: ['Cancelled', 'Dibatalkan'] };
 const kind = r => r.k == 'book' ? T(`Table for ${r.g}`, `Meja untuk ${r.g}`) : r.k == 'order' ? T('Pick-up order', 'Pesanan ambil sendiri') : T(`Catering for ${r.g}`, `Katering untuk ${r.g}`);
 const when = r => long(r.d) + (r.t ? ', ' + fm(r.t) : '');
+/* a sign with the guest's name lands on the table. It waits until they are back from WhatsApp, so they see it */
+let signNew = 0;
+const signOf = r => `<div class="sg ${signNew && !still ? 'wait' : ''}"><img src="img/sign.webp" width="960" height="559" alt=""><div class="tent"><b style="--n:${Math.max(4, [...r.name].length)}">${esc(r.name)}</b><span>${T(`Table for ${r.g}`, `Meja untuk ${r.g}`)}</span><em>${r.st == 'confirmed' ? T('Reserved', 'Ditempah') : T('Requested', 'Dimohon')}</em></div></div>`;
+function sign() { const e = document.querySelector('.sg.wait'); if (!e || document.hidden || $('book').hidden || $('bot').open) return; setTimeout(() => { if (!e.isConnected || !e.classList.contains('wait') || document.hidden) return; e.classList.replace('wait', 'land'); signNew = 0; setTimeout(() => navigator.vibrate?.([10, 380, 14]), 420) }, 650) }
+document.addEventListener('visibilitychange', sign);
 function mine() {
   const R = S.req.filter(r => r.d >= myt().d && r.st != 'cancelled').slice(0, 3);
-  $('mine').innerHTML = R.map(r => `<article class="tk"><h3>${kind(r)}</h3><span class="st ${r.st}">${T(...STAT[r.st])}</span><p>${when(r)}${r.occ ? ', ' + T(...OCC.find(o => o[0] == r.occ).slice(1)).toLowerCase() : ''}</p>${r.st == 'declined' ? '' : `<div class="acts">${r.t ? `<button class="btn o s" data-r="${r.id}" data-a="ics">${T('Add to calendar', 'Tambah ke kalendar')}</button>` : ''}${r.k == 'book' ? `<button class="btn o s" data-r="${r.id}" data-a="share">${T('Tell your friends', 'Beritahu kawan')}</button><button class="btn o s" data-r="${r.id}" data-a="change">${T('Change it', 'Tukar')}</button>` : ''}<button class="btn o s" data-r="${r.id}" data-a="cancel">${T('Cancel it', 'Batalkan')}</button></div>`}</article>`).join('');
+  const pic = R.find(r => r.k == 'book' && r.name && r.st != 'declined');
+  $('mine').innerHTML = R.map(r => `<article class="tk ${r == pic ? 'pic' : ''}">${r == pic ? signOf(r) : ''}<h3>${kind(r)}</h3><span class="st ${r.st}">${T(...STAT[r.st])}</span><p>${when(r)}${r.occ ? ', ' + T(...OCC.find(o => o[0] == r.occ).slice(1)).toLowerCase() : ''}</p>${r.st == 'declined' ? '' : `<div class="acts">${r.t ? `<button class="btn o s" data-r="${r.id}" data-a="ics">${T('Add to calendar', 'Tambah ke kalendar')}</button>` : ''}${r.k == 'book' ? `<button class="btn o s" data-r="${r.id}" data-a="share">${T('Tell your friends', 'Beritahu kawan')}</button><button class="btn o s" data-r="${r.id}" data-a="change">${T('Change it', 'Tukar')}</button>` : ''}<button class="btn o s" data-r="${r.id}" data-a="cancel">${T('Cancel it', 'Batalkan')}</button></div>`}</article>`).join(''); sign();
 }
 $('mine').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = S.req.find(x => x.id == b.dataset.r);
   if (b.dataset.a == 'ics') { const z = m => new Date(r.d + m * 6e4 - 288e5).toISOString().replace(/[-:]|\.\d+/g, ''), f = new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Panthera//The Table demo//EN', 'BEGIN:VEVENT', 'UID:' + r.id + '@the-table-demo', 'DTSTAMP:' + z(0), 'DTSTART:' + z(r.t), 'DTEND:' + z(r.t + (r.k == 'book' ? 90 : 15)), 'SUMMARY:' + kind(r) + ', The Table', 'LOCATION:39 Jalan Green Hall\\, 10200 George Town\\, Penang', 'DESCRIPTION:' + T('Wait for the café to confirm on WhatsApp: 018-471 0719', 'Tunggu pengesahan kafe di WhatsApp: 018-471 0719'), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar' }), a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = 'the-table.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3) }
@@ -491,7 +528,7 @@ $('botb').onclick = () => openBot();
 $('askbar').onsubmit = e => { e.preventDefault(); const v = $('askin').value.trim() || $('askin').dataset.eg || ''; $('askin').value = ''; $('askin').blur(); openBot(v) };
 $('bot').onclick = e => { const b = e.target.closest('button,a'); if (e.target == $('bot') || b?.hasAttribute('data-x')) return $('bot').close(); if (!b) return; const D = b.dataset;
   if (D.say) return tell(D.say);
-  if (D.keep) { const on = S.cart[D.keep]; add(D.keep, on ? -1 : 1); b.setAttribute('aria-pressed', !on); b.textContent = on ? T('Save it', 'Simpan') : T('Saved', 'Disimpan'); return }
+  if (D.keep) { const on = S.cart[D.keep]; hold(); add(D.keep, on ? -1 : 1); b.setAttribute('aria-pressed', !on); b.textContent = on ? T('Save it', 'Simpan') : T('Saved', 'Disimpan'); return }
   if (D.act == 'redo') { bk = { on: 0 }; return tell(T('Book a table', 'Tempah meja')) }
   if (D.act == 'iftar') { useIftar(); return }
   if (D.act == 'send') { if (!times(bk.d).includes(bk.t)) { delete bk.t; return reply(render(bookStep({}, ''))) } S.g = bk.g; S.d = bk.d; S.t = bk.t; S.occ = ram(bk.d) ? 'iftar' : bk.occ || ''; S.chg = 0; if (count()) S.eat = 1; pg = null; sendBook(bk.name, bk.note || ''); bk = { on: 0 }; b.closest('.bc').remove(); return reply(render({ say: T('WhatsApp is open with your message. Press send there, and the café replies to confirm. It is a request until then.', 'WhatsApp dibuka dengan mesej anda. Tekan hantar di sana dan kafe akan membalas untuk mengesahkan. Sehingga itu, ia masih satu permintaan.'), links: [{ t: T('See my booking', 'Lihat tempahan saya'), href: '#book' }] })) }
@@ -517,7 +554,7 @@ addEventListener('hashchange', route);
 A('a[href="#story"]').forEach(a => a.addEventListener('click', () => { if (location.hash == '#story') $('story').scrollIntoView({ behavior: still ? 'instant' : 'smooth' }) }));
 let tick = 0; const frame = () => { if (!tick) { tick = 1; requestAnimationFrame(() => { tick = 0; walk(); spy() }) } };
 addEventListener('scroll', frame, { passive: true });
-let vw0 = innerWidth; addEventListener('resize', () => { frame(); if (innerWidth != vw0) { const was = one; vw0 = innerWidth; pick(star, 1); if (was != (innerWidth <= 860)) { at = 0; book() } } });
+let vw0 = innerWidth; addEventListener('resize', () => { frame(); if (innerWidth != vw0) { live(); const was = one; vw0 = innerWidth; pick(star, 1); if (was != (innerWidth <= 860)) { at = 0; book() } } });
 addEventListener('storage', e => { if (e.key == KEY) { load(); menu(); books(); mine(); tray() } });
 history.scrollRestoration = 'manual';
 document.documentElement.classList.toggle('still', still);
