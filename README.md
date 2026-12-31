@@ -6,7 +6,9 @@ A website concept by Panthera for The Table Specialty Coffee, George Town, Penan
 - `js/site.js`: how the page works.
 - `css/site.css`: how it looks.
 
-The home page opens on the shopfront: evening falls, the lamps come on, the doors open, and dishes land on the red table. It plays as you scroll or tap Come in.
+The first screen has booking, contact and an ask box, with a short film behind it: evening falls, the lamps come on, the doors open, and dishes land on the red table.
+
+The assistant (in `js/site.js`) answers from the facts in `js/data.js` and books tables in the chat. It is rule-based, runs in the visitor's browser, and has no server or running cost. It is not a language model.
 
 Bookings and catering requests open WhatsApp with the message ready. Food ordering is built but switched off (`ORDERING` in `js/data.js`).
 
