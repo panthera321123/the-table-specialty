@@ -2,10 +2,12 @@
 
 A website concept by Panthera for The Table Specialty Coffee, George Town, Penang. It is not the official website.
 
-- `js/data.js`: menu, prices, reviews, opening hours. Change facts here.
+- `js/data.js`: menu, prices, reviews, rating, opening hours, and the ordering switch. Change facts here.
 - `js/site.js`: how the page works.
 - `css/site.css`: how it looks.
 
-Orders, bookings and catering requests open WhatsApp with the message ready. The café's screen (`#cafe`) saves on the visitor's own device only.
+V1 and V2 at the top switch between two openings. Add `?opening=2` to the link to start on V2. The switch and the demo line come off before launch.
+
+Bookings and catering requests open WhatsApp with the message ready. Food ordering is built but switched off (`ORDERING` in `js/data.js`).
 
 Photos belong to their owners.

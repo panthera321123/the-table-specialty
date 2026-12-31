@@ -1,60 +1,69 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>The Table café demo</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Demo website by Panthera for The Table Specialty Coffee, 39 Jalan Green Hall, George Town: walk in, see the menu, order, book a table or plan catering on WhatsApp.">
+<meta name="description" content="Demo website by Panthera for The Table Specialty Coffee, 39 Jalan Green Hall, George Town: see the menu, book a table or plan catering on WhatsApp.">
 <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0b0a09">
 <meta property="og:type" content="website"><meta property="og:title" content="The Table Specialty Coffee, George Town">
-<meta property="og:description" content="Website demo by Panthera. Walk in through the door, see the menu, and book a table on WhatsApp.">
+<meta property="og:description" content="Website demo by Panthera. See the menu and book a table on WhatsApp.">
 <!-- Link preview picture: needs the full address of the live site. Change it here if the site moves. -->
-<meta property="og:image" content="https://panthera321123.github.io/the-table-specialty/preview-3.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="The Table's shopfront in George Town, lit up in the evening"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://panthera321123.github.io/the-table-specialty/preview-4.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A red table at The Table set with grilled chicken, pasta, curly fries and cold drinks"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="font/urbanist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c43826'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='5.500' fill='none' stroke='%23d9d6cf' stroke-width='1.200'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=4">
+<link rel="stylesheet" href="css/site.css?v=5">
 </head><body>
 <a class="skip" href="#main" data-ms="Terus ke kandungan">Skip to content</a>
-<div class="note"><span data-ms="Demo oleh Panthera, bukan laman rasmi.">Demo by Panthera, not the official site.</span> <a href="#cafe" data-ms="Skrin kafe">Café's screen</a></div>
-<header><div class="in"><a class="brand" href="#home">The Table</a>
+<div class="note"><span data-ms="Demo Panthera, bukan laman rasmi.">Demo by Panthera, not the official site.</span> <span class="vs" role="group" aria-label="Choose an opening"><span data-ms="Pembukaan">Opening</span><button data-v="0" aria-pressed="true">V1</button><button data-v="1" aria-pressed="false">V2</button></span></div>
+<header><div class="in"><a class="brand" href="#home">The Table<small>Specialty Coffee</small></a>
 <nav class="top" aria-label="Pages"><a href="#menu" data-ms="Menu">Menu</a><a href="#book" data-ms="Tempah meja">Book a table</a><a href="#catering" data-ms="Katering">Catering</a><a href="#story" data-ms="Kisah kami">Our story</a><a href="#visit" data-ms="Lokasi">Find us</a></nav>
 <p class="now" id="now" aria-live="polite"><i></i><span></span></p>
-<button class="tray" id="tray" hidden><span data-ms="Meja anda">Your table</span> <b id="trayn">0</b></button>
+<a class="btn s hwa chat" target="_blank" rel="noopener">WhatsApp</a>
+<button class="tray" id="tray" hidden><span id="trayt"></span> <b id="trayn">0</b></button>
 <div class="lang" role="group" aria-label="Language"><button data-l="en" aria-label="English" aria-pressed="true">EN</button><button data-l="ms" aria-label="Bahasa Melayu" aria-pressed="false">BM</button></div></div></header>
 <p class="notice" id="notice" hidden></p>
 <main id="main">
 
 <div class="page" id="home">
-<section class="walk" id="walk"><div class="stage" id="stage">
-<img class="poster" id="poster" width="2000" height="2125" fetchpriority="high" alt="The Table's shopfront on Jalan Green Hall: white breeze blocks, a black window and glass doors"><script>{const h=(new Date(Date.now()+288e5)).getUTCHours(),n=h>=19||h<7?'-n':'',p=document.getElementById('poster');p.sizes='(max-width:860px) 100vh, 100vw';p.srcset=`img/shop${n}-m.webp 1100w, img/shop${n}.webp 2000w`;p.src=`img/shop${n}-m.webp`}</script>
+<section class="open" id="open">
+<div class="oph" aria-hidden="true"><div class="sc" id="sc"><img src="img/t0.webp" width="1426" height="1438" alt="" fetchpriority="high"><img class="d1" data-src="img/t1.webp" alt=""><img class="d2" data-src="img/t2.webp" alt=""><img class="d3" data-src="img/t3.webp" alt=""><img class="full" data-src="img/t9.webp" alt=""></div></div>
+<div class="otx"><a class="rate" href="https://maps.google.com/maps?cid=7278131515257982060" target="_blank" rel="noopener"><b><i aria-hidden="true">★</i> <span data-score></span></b> <span data-count></span></a>
+<h1 tabindex="-1" data-ms="Jom duduk di The Table.">Come sit at The Table.</h1>
+<p class="where"><span data-ms="Kopi istimewa dan makan malam di 39 Jalan Green Hall, George Town.">Specialty coffee and dinner at 39 Jalan Green Hall, George Town.</span> <b data-hours></b></p>
+<form class="qb" id="qb"><div id="qbs"></div><button class="btn big full" data-ms="Tempah meja ini">Book this table</button></form>
+<div class="ql "><a class="chat" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+60184710719" data-ms="Telefon">Call</a><a href="https://www.google.com/maps/dir/?api=1&amp;destination=The+Table+Specialty+Coffee%2C+39+Jalan+Green+Hall%2C+George+Town" target="_blank" rel="noopener" data-ms="Arah">Directions</a><a href="#menu">Menu</a></div></div></section>
+
+<section class="walk" id="walk" hidden><div class="stage" id="stage">
+<img class="poster" id="poster" width="2000" height="2125" alt="The Table's shopfront on Jalan Green Hall: white breeze blocks, a black window and glass doors">
 <canvas id="cv" aria-hidden="true"></canvas><div class="shade" id="shade"></div>
 <button class="doorway" id="doorway" aria-label="Open the door and come in" data-msl="Buka pintu dan masuk"></button>
-<div class="hello" id="hello"><div><h1 tabindex="-1" data-ms="Jemput duduk.">Pull up a chair.</h1>
-<p data-ms="Kopi istimewa dan makan malam yang sedap di George Town. Halal, milik Muslim, 4.7 di Google.">Specialty coffee and a proper dinner in George Town. Halal, Muslim-owned, 4.7 on Google.</p></div>
-<div class="come"><button class="btn big" id="come" data-ms="Masuk">Come in</button><a href="#menu" data-ms="Terus ke menu">Straight to the menu</a></div></div>
-<div class="ask" id="ask"><div class="in"><p class="hi" id="hi"></p><p class="q" id="q"></p><div class="acts"><button class="btn big" id="yes" data-ms="Ya, simpan meja saya">Yes, save my table</button><a class="btn o big" href="#menu" data-ms="Tengok menu dulu">Show me the menu</a></div></div></div>
+<div class="hello" id="hello"><div><a class="rate" href="https://maps.google.com/maps?cid=7278131515257982060" target="_blank" rel="noopener"><b><i aria-hidden="true">★</i> <span data-score></span></b> <span data-count></span></a><h1 tabindex="-1" data-ms="Jemput duduk.">Pull up a chair.</h1>
+<p><span data-ms="Kopi istimewa dan makan malam di 39 Jalan Green Hall, George Town.">Specialty coffee and dinner at 39 Jalan Green Hall, George Town.</span> <b data-hours></b></p></div>
+<div class="come"><button class="btn big" id="come" data-ms="Masuk">Come in</button><div class="ql "><a class="chat" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+60184710719" data-ms="Telefon">Call</a><a href="https://www.google.com/maps/dir/?api=1&amp;destination=The+Table+Specialty+Coffee%2C+39+Jalan+Green+Hall%2C+George+Town" target="_blank" rel="noopener" data-ms="Arah">Directions</a><a href="#menu">Menu</a></div></div></div>
+<div class="ask" id="ask"><div class="in"><p class="hi" id="hi"></p><p class="q" id="q"></p><div class="acts"><button class="btn big" id="yes" data-ms="Ya, tempah meja ini">Yes, book this table</button><a class="btn o big" href="#menu" data-ms="Tengok menu dulu">Show me the menu</a></div></div></div>
 </div></section>
 
 <section class="stars" id="stars" aria-roledescription="carousel" aria-label="Signature dishes"><h2 class="vh" data-ms="Hidangan pilihan">Signature dishes</h2><div class="reel" id="reel"></div><div class="plates" id="plates"></div></section>
 
-<section class="spin" id="spin"><div class="in"><div class="sptx"><h2 data-ms="Tak tahu nak pilih?">Can't decide?</h2><p data-ms="Pusing meja. Hidangan di atas sekali untuk anda.">Spin the table. The dish at the top is yours.</p><div class="acts"><button class="btn w" id="spgo" data-ms="Pusing meja">Spin the table</button></div></div><div class="rt" id="rt"><div class="ring" id="ring"></div><div class="hub"><b id="hubn"></b><button class="btn s" id="huba" data-ms="Tambah">Add</button></div></div></div></section>
+<section class="pad rev"><div class="in"><div class="rhead"><h2 data-ms="Kata pelanggan kami">What our customers say</h2><div class="nums"><p><b data-score></b><span data-as></span></p><p><b>4.4</b><span data-ms="1,040 ulasan Google sebagai The Table Penang">1,040 Google reviews as The Table Penang</span></p></div></div>
+<ul class="rv" id="rv"></ul>
+<p class="fine" data-ms="Kata-kata asal pelanggan daripada Google. Tanda … bermaksud ulasan dipendekkan.">Customers' own words from Google. Where you see …, the review is shortened.</p>
+<div class="acts"><a class="btn rvw" target="_blank" rel="noopener" data-ms="Beri ulasan di Google">Review us on Google</a><a class="btn o" href="https://maps.google.com/maps?cid=7278131515257982060" target="_blank" rel="noopener" data-ms="Baca semua di Google">Read them all on Google</a></div></div></section>
+
+<section class="spin" id="spin"><div class="in"><div class="sptx"><h2 data-ms="Tak tahu nak pilih?">Can't decide?</h2><p data-ms="Pusing meja. Hidangan di atas sekali untuk anda.">Spin the table. The dish at the top is yours.</p><div class="acts"><button class="btn w" id="spgo" data-ms="Pusing meja">Spin the table</button></div></div><div class="rt" id="rt"><div class="ring" id="ring"></div><div class="hub"><b id="hubn"></b><button class="btn s" id="huba" ></button></div></div></div></section>
 
 <section class="bookband pad" id="story"><div class="in"><div class="bhead"><h2 data-ms="Kisah kami, di atas meja">Our story, on the table</h2><p data-ms="Selak halamannya. Leret, tekan atau guna butang.">Turn the pages. Swipe, tap or use the buttons.</p></div>
 <div class="bk" id="bk" tabindex="0" role="group" aria-roledescription="book"></div>
 <div class="bnav"><button class="btn o" id="bprev" data-ms="Kembali">Back</button><span id="bpos" aria-live="polite"></span><button class="btn o" id="bnext" data-ms="Selak">Turn page</button></div>
 <p class="fine" data-ms="Kisah disusun daripada rekod awam. Kata-kata pemilik sendiri akan mengisi halaman ini.">The story is pieced together from public records. The owner's own words go in these pages.</p></div></section>
 
-<section class="pad rev"><div class="in"><div class="rhead"><h2 data-ms="Kata pelanggan kami">What our customers say</h2><div class="nums"><p><b>4.7</b><span data-ms="255 ulasan Google sebagai The Table Specialty Coffee">255 Google reviews as The Table Specialty Coffee</span></p><p><b>4.4</b><span data-ms="1,040 ulasan Google sebagai The Table Penang">1,040 Google reviews as The Table Penang</span></p></div></div>
-<ul class="rv" id="rv"></ul>
-<p class="fine" data-ms="Kata-kata asal pelanggan, disalin daripada Google pada 26 Disember 2026. Tanda … bermaksud ulasan dipendekkan.">Customers' own words, copied from Google on 26 December 2026. Where you see …, the review is shortened.</p>
-<div class="acts"><a class="btn" href="https://maps.google.com/maps?cid=7278131515257982060" target="_blank" rel="noopener" data-ms="Baca semua di Google">Read them all on Google</a></div></div></section>
-
-<section class="feed"><img loading="lazy" src="img/fried.webp" width="836" height="800" alt="Crispy fried chicken with rice and salad"><div><h2 data-ms="Kami juga datang kepada anda">We also come to you</h2><p data-ms="Pada Disember 2026 kami menyediakan sarapan, makan tengah hari dan minum petang untuk ICU JPM Pulau Pinang. Pejabat, kelas atau keluarga besar anda boleh jadi yang seterusnya.">In December 2026 we served breakfast, lunch and tea for ICU JPM Pulau Pinang. Your office, class or big family could be next.</p><div class="acts"><a class="btn w" href="#catering" data-ms="Rancang katering">Plan your catering</a></div></div></section>
+<section class="feed"><img loading="lazy" src="img/fried.webp" width="836" height="800" alt="Crispy fried chicken with rice and salad"><div><h2 data-ms="Kami juga datang kepada anda">We also come to you</h2><p data-ms="Sarapan, makan tengah hari dan minum petang untuk pejabat, kelas atau keluarga besar anda.">Breakfast, lunch and tea for your office, your class or the whole family.</p><div class="acts"><a class="btn w" href="#catering" data-ms="Rancang katering">Plan your catering</a></div></div></section>
 
 <section class="pad find"><div class="in"><div><h2 data-ms="Orang kata kami tersorok sangat">People say we're too hidden</h2><p class="lead" data-ms="Betul juga. Jadi ini caranya: masuk Jalan Green Hall dari Lebuh Light, jalan ke arah laut, dan cari dinding blok putih dengan tingkap hitam.">Fair enough. So here's the trick: turn into Jalan Green Hall from Lebuh Light, walk towards the sea, and look for the white blocks and the black window.</p><div class="acts"><a class="btn" href="#visit" data-ms="Cara ke sini">How to find us</a></div></div><img loading="lazy" src="img/shop-m.webp" width="1100" height="1169" alt="White breeze blocks, a black window and the TT sign above the door"></div></section>
 </div>
 
 <div class="page" id="menu" hidden>
-<section class="ptop"><div class="in"><h1 tabindex="-1" data-ms="Apa yang ada di meja">What's on the table</h1><p class="lead" data-ms="Tekan tambah dan lihat meja anda terisi. Kami terima pesanan melalui WhatsApp.">Add what you like and watch your table fill up. Your order goes to us on WhatsApp.</p><p class="lead"><a href="#spin" data-ms="Tak tahu nak pilih? Pusing meja.">Can't decide? Spin the table.</a></p></div></section>
+<section class="ptop"><div class="in"><h1 tabindex="-1" data-ms="Apa yang ada di meja">What's on the table</h1><p class="lead" id="mlead"></p><div class="find1"><label><span class="vh" data-ms="Cari menu">Search the menu</span><input type="search" id="ms" autocomplete="off" enterkeyhint="search"></label><a class="btn o" href="#spin" data-ms="Pilihkan">Pick for me</a></div></div></section>
 <div class="tabs" id="tabs" role="group" aria-label="Menu"></div>
-<section class="in mlist" id="mlist"></section>
+<section class="in mlist" id="mlist"></section><p class="in none" id="none" hidden></p>
 <p class="fine in" data-ms="Nama hidangan daripada siaran, gambar dan ulasan awam kafe. Harga yang dipaparkan diterbitkan pada April 2026. Selebihnya akan diisi daripada menu sebenar kafe.">Dish names come from the café's public posts, photos and reviews. The prices shown were published in April 2026. The rest go in from the café's own menu.</p>
 </div>
 
@@ -75,7 +84,7 @@
 
 <div class="page" id="catering" hidden>
 <section class="ptop"><div class="in"><h1 tabindex="-1" data-ms="Meja kami, tempat anda">Our table, your place</h1><p class="lead" data-ms="Sarapan, makan tengah hari atau minum petang untuk pejabat, kelas dan majlis. Beritahu kami asasnya dan kami akan balas dengan menu dan harga.">Breakfast, lunch or tea for offices, classes and gatherings. Tell us the basics and we'll reply with a menu and a price.</p></div></section>
-<section class="in"><form id="cf" class="two" novalidate><div class="setc"><img src="img/feast.webp" loading="lazy" width="1426" height="1438" alt="A red table set with grilled chicken, pasta, curly fries and cold drinks"><p class="hint" data-ms="Terbaru: sarapan, makan tengah hari dan minum petang untuk ICU JPM Pulau Pinang, Disember 2026.">Latest: breakfast, lunch and tea for ICU JPM Pulau Pinang, December 2026.</p></div>
+<section class="in"><form id="cf" class="two" novalidate><div class="setc"><img src="img/feast.webp" loading="lazy" width="1426" height="1438" alt="A red table set with grilled chicken, pasta, curly fries and cold drinks"></div>
 <div class="fields">
 <fieldset><legend id="cml" tabindex="-1" data-ms="Apa yang perlu dihidangkan?">What should we serve?</legend><div class="chips" id="cm"></div></fieldset>
 <fieldset><legend data-ms="Berapa orang?">How many people?</legend><div class="rng"><output id="cgn">30</output><input type="range" id="cg" min="10" max="200" step="5" value="30" aria-label="Number of people"></div></fieldset>
@@ -99,22 +108,23 @@
 <div class="acts"><a class="btn chat" target="_blank" rel="noopener" data-ms="Tanya di WhatsApp">Ask on WhatsApp</a><a class="btn o" href="tel:+60184710719">018-471 0719</a><a class="btn o" href="https://www.instagram.com/thetable_specialtycoffee/" target="_blank" rel="noopener">Instagram</a><a class="btn o" href="https://www.facebook.com/p/The-Table-specialty-coffee-61553948627716/" target="_blank" rel="noopener">Facebook</a></div>
 </div></section>
 <section class="in faq pad"><h2 data-ms="Sebelum anda datang">Before you come</h2>
-<details open><summary data-ms="Adakah makanan halal?">Is the food halal?</summary><p data-ms="Ya. The Table ialah kafe halal milik Muslim.">Yes. The Table is a halal, Muslim-owned café.</p></details>
+<details open><summary data-ms="Adakah makanan halal?">Is the food halal?</summary><p data-ms="The Table ialah kafe milik Muslim dan memperkenalkan diri sebagai kafe halal. Ada soalan tentang sijil? Tanya di WhatsApp.">The Table is Muslim-owned and describes itself as a halal café. Questions about certification? Ask on WhatsApp.</p></details>
 <details><summary data-ms="Bila saya tahu meja saya sudah ditempah?">When do I know I have a table?</summary><p data-ms="Apabila kafe membalas di WhatsApp. Sehingga itu, ia masih satu permintaan.">When the café replies on WhatsApp. Until then it's a request.</p></details>
 <details><summary data-ms="Boleh berbuka puasa di sini?">Can we break fast here?</summary><p data-ms="Kafe pernah mengadakan iftar, dan Ramadan 2027 dijangka bermula pada 8 Februari. Pilih tarikh Ramadan di halaman tempahan dan kafe akan mengesahkan menu serta waktunya.">The café has hosted iftar before, and Ramadan 2027 is expected to start on 8 February. Pick a Ramadan date on the booking page and the café will confirm the menu and hours.</p></details>
 <details><summary data-ms="Mesra kerusi roda?">Is it wheelchair friendly?</summary><p data-ms="Pintu masuk, tempat duduk dan tempat letak kereta mesra kerusi roda. Tandas belum lagi.">The entrance, seating and parking are wheelchair accessible. The toilet isn't.</p></details></section>
 </div>
 
-<div class="page" id="cafe" hidden>
-<section class="ptop dark"><div class="in"><h1 tabindex="-1" data-ms="Skrin kafe">The café's screen</h1><p class="lead" data-ms="Untuk bos. Tukar sesuatu di sini, kemudian buka laman web dan lihat ia berubah.">For the boss. Change something here, then open the site and see it change.</p></div></section>
-<section class="in caf" id="caf"></section>
-</div>
 </main>
 
 <dialog id="item" class="sheet"></dialog>
 <dialog id="order" class="sheet side"></dialog>
+<dialog id="quick" class="sheet"></dialog>
+<dialog id="talk" class="sheet"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<footer><div class="in"><p data-ms="Demo konsep. Gambar dimuat naik oleh kafe ke Google dan Instagram. Pemandangan malam ialah gambar siang yang dilaraskan cahayanya. Menu, waktu operasi dan kisah daripada sumber awam dan perlu disahkan oleh kafe.">Concept demo. Photos were posted by the café on Google and Instagram. The evening shopfront is its daytime photo, relit. The menu, hours and story come from public sources and need the café's okay.</p><p><span data-ms="Direka oleh Panthera, Pulau Pinang">Designed by Panthera, Penang</span><br><a href="https://wa.me/60175141880" target="_blank" rel="noopener">WhatsApp 017-514 1880</a></p></div></footer>
-<nav class="tabbar" aria-label="Quick links"><a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span data-ms="Utama">Home</span></a><a href="#menu"><svg viewBox="0 0 24 24"><path d="M5 9h12v5a6 6 0 0 1-12 0zM17 10h1.500a2.500 2.500 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><span data-ms="Menu">Menu</span></a><a href="#book"><svg viewBox="0 0 24 24"><path d="M3 9h18M5 9v11M19 9v11M8 4h8"/></svg><span data-ms="Tempah">Book</span></a><a href="#catering"><svg viewBox="0 0 24 24"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 10V7M10 7h4"/></svg><span data-ms="Katering">Catering</span></a><a href="#visit"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300"/></svg><span data-ms="Lokasi">Find us</span></a></nav>
-<script src="js/data.js?v=4"></script><script src="js/site.js?v=4"></script>
+<footer><div class="in ft"><div><p class="fb">The Table Specialty Coffee</p><p>39 Jalan Green Hall, 10200 George Town, Penang<br><b data-hours></b></p></div>
+<nav aria-label="More"><a href="#menu">Menu</a><a href="#book" data-ms="Tempah meja">Book a table</a><a href="#catering" data-ms="Katering">Catering</a><a href="#story" data-ms="Kisah kami">Our story</a><a href="#visit" data-ms="Lokasi">Find us</a></nav>
+<nav aria-label="Contact"><a class="chat" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+60184710719">018-471 0719</a><a href="https://www.instagram.com/thetable_specialtycoffee/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/p/The-Table-specialty-coffee-61553948627716/" target="_blank" rel="noopener">Facebook</a><a class="rvw" target="_blank" rel="noopener" data-ms="Beri ulasan di Google">Review us on Google</a></nav></div>
+<div class="in demo"><p data-ms="Demo konsep oleh Panthera, belum disahkan oleh kafe. Gambar dimuat naik oleh kafe ke Google dan Instagram; sebahagiannya diolah.">Concept demo by Panthera, not yet approved by the café. Photos were posted by the café on Google and Instagram; some are retouched.</p></div></footer>
+<nav class="tabbar" aria-label="Quick links"><a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span data-ms="Utama">Home</span></a><a href="#menu"><svg viewBox="0 0 24 24"><path d="M5 9h12v5a6 6 0 0 1-12 0zM17 10h1.500a2.500 2.500 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><span data-ms="Menu">Menu</span></a><a href="#book"><svg viewBox="0 0 24 24"><path d="M3 9h18M5 9v11M19 9v11M8 4h8"/></svg><span data-ms="Tempah">Book</span></a><button type="button" id="talkb"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 0-6.900 12L4 20l4.200-1A8 8 0 1 0 12 4z"/><path d="M8.500 11h7M8.500 14h4.500"/></svg><span>WhatsApp</span></button><a href="#visit"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300"/></svg><span data-ms="Lokasi">Find us</span></a></nav>
+<script src="js/data.js?v=5"></script><script src="js/site.js?v=5"></script>
 </body></html>
